@@ -6,7 +6,7 @@
 	<meta name="robots" content="noindex">
 	<title>Back in a few minutes | Vickygraphy</title>
 	<style>
-		body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #000; color: #fff; font: 16px/1.6 Poppins, Arial, sans-serif; text-align: center; }
+		body { box-sizing: border-box; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: #000; color: #fff; font: 16px/1.6 Poppins, Arial, sans-serif; text-align: center; }
 		img { width: 180px; max-width: 60%; margin-bottom: 40px; }
 		h1 { font-size: 1.5rem; margin: 0 0 8px; }
 		p { margin: 0 0 24px; color: #bbb; }
