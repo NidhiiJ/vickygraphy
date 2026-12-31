@@ -51,7 +51,7 @@ function save_photo(string $tmpFile, string $folder, array $longEdges): array {
 /** Saves a short preview clip as it is and returns its path. */
 function save_clip(string $tmpFile): string {
     $type = upload_type($tmpFile, 15, 'This clip is larger than 15 MB. Export a shorter or smaller copy and try again.');
-    if ($type !== 'video/mp4') throw new UploadError('The preview clip must be an MP4 video.');
+    if ($type !== 'video/mp4' && $type !== 'video/x-m4v') throw new UploadError('The preview clip must be an MP4 video.');
     $path = new_upload_path('clips', 'mp4');
     if (!@copy($tmpFile, ROOT . '/' . $path)) throw new UploadError('The clip could not be saved. Please try again.');
     return $path;

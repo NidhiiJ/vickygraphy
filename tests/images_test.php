@@ -111,6 +111,13 @@ test('clips must be mp4 and at most 15 MB', function () {
     ok(str_contains(rejected(fn() => save_clip($big)), '15 MB'));
     unlink($big);
 });
+test('an m4v flavoured mp4 is accepted as a clip', function () {
+    $f = temp_file("\x00\x00\x00\x18ftypM4V \x00\x00\x00\x00M4V mp42\x00\x00\x00\x08mdat");
+    same('video/x-m4v', (new finfo(FILEINFO_MIME_TYPE))->file($f));
+    $p = save_clip($f);
+    ok(str_ends_with($p, '.mp4'), $p);
+    delete_upload($p);
+});
 test('delete_upload ignores files outside uploads', function () {
     delete_upload('index.php'); delete_upload('uploads/../index.php'); delete_upload('uploads/.htaccess');
     delete_upload(null); delete_upload(''); delete_upload('uploads/test/missing.jpg');
