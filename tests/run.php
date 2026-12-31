@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 // Usage: php -d extension=gd tests/run.php
 $testConfig = sys_get_temp_dir() . '/vg_test_config.php';
 file_put_contents($testConfig, "<?php return ['db_host'=>'127.0.0.1','db_name'=>'vickygraphy_test','db_user'=>'root','db_pass'=>'','setup_key'=>'test-key'];");

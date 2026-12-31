@@ -1,7 +1,11 @@
 <?php
 $root = dirname(__DIR__);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-if (preg_match('#^/(includes|tests|docs)(/|$)|^/config(\.example)?\.php$#', $path)) { http_response_code(403); exit('Forbidden'); }
+$blocked = preg_match('#^/(includes|tests|docs)(/|$)#i', $path)
+    || preg_match('#/(config(\.example)?\.php[^/]*|config\.php~|[^/]*\.(md|sql|bak|old|swp))$#i', $path)
+    || preg_match('#/\.(?!well-known/)#i', $path)
+    || (preg_match('#^/uploads(/|$)#i', $path) && !preg_match('#/[A-Za-z0-9_-]+\.(jpe?g|png|webp|mp4)$#iD', $path));
+if ($blocked) { http_response_code(403); exit('Forbidden'); }
 if (is_dir($root . $path) && is_file($root . rtrim($path, '/') . '/index.php')) $target = rtrim($path, '/') . '/index.php';
 elseif (is_file($root . $path)) return false;
 elseif (is_file($root . $path . '.php')) $target = $path . '.php';
