@@ -107,8 +107,11 @@ function photo_add(int $galleryId, string $path, string $thumb): int {
 function photo_delete(int $id): void {
     $photo = find_row('photos', $id);
     if (!$photo) return;
-    transactional(function () use ($id) {
+    transactional(function () use ($id, $photo) {
         run_sql('UPDATE galleries SET cover_photo_id = NULL WHERE cover_photo_id = ?', [$id]);
+        // Imported covers and slides are stored as paths, and their files stay on disk
+        run_sql('UPDATE galleries SET cover_path = NULL WHERE cover_path = ?', [$photo['path']]);
+        run_sql('UPDATE galleries SET slider_image = NULL WHERE slider_image = ?', [$photo['path']]);
         run_sql('DELETE FROM photos WHERE id = ?', [$id]);
     });
     delete_upload($photo['path']);

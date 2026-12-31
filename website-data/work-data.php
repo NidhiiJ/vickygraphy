@@ -1,19 +1,22 @@
 <?php
 
-/**
- * Scans assets/img/work/images_sorted/{$folder} and returns all image paths,
- * naturally sorted (so silvassa2.jpg comes before silvassa10.jpg).
- */
-function gallery_images(string $folder): array
-{
-    $pattern = __DIR__ . '/../assets/img/work/images_sorted/' . $folder . '/*.{jpg,jpeg,png,JPG,JPEG,PNG}';
-    $files = glob($pattern, GLOB_BRACE);
-    natsort($files);
+// Guarded because the import and the pages may both load this file in one request
+if (!function_exists('gallery_images')) {
+    /**
+     * Scans assets/img/work/images_sorted/{$folder} and returns all image paths,
+     * naturally sorted (so silvassa2.jpg comes before silvassa10.jpg).
+     */
+    function gallery_images(string $folder): array
+    {
+        $pattern = __DIR__ . '/../assets/img/work/images_sorted/' . $folder . '/*.{jpg,jpeg,png,JPG,JPEG,PNG}';
+        $files = glob($pattern, GLOB_BRACE);
+        natsort($files);
 
-    return array_values(array_map(
-        fn($file) => 'assets/img/work/images_sorted/' . $folder . '/' . basename($file),
-        $files
-    ));
+        return array_values(array_map(
+            fn($file) => 'assets/img/work/images_sorted/' . $folder . '/' . basename($file),
+            $files
+        ));
+    }
 }
 
 return [
