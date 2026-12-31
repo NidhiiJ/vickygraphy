@@ -10491,6 +10491,260 @@ svg.tt-stt-progress-circle path {
   transform: translateX(3px) rotate(135deg);
 }
 
+/* landing page reviews */
+
+.reviews-section {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 40px 40px 0;
+}
+
+.preview-text.reviews-heading {
+  margin: 0 0 56px;
+  padding: 0;
+  font-size: clamp(3.5rem, 6.6vw, 6rem);
+  line-height: 1;
+}
+
+/* spacing comes from real word spaces, so each line centres exactly */
+.reviews-heading span {
+  margin: 0;
+  font-size: inherit;
+}
+
+.reviews-heading .reviews-line {
+  display: block;
+}
+
+/* open up the capitals, keep the italic snug */
+.reviews-heading .big {
+  letter-spacing: 0.04em;
+  margin-right: -0.04em;
+}
+
+.reviews-heading .small {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* all reviews share one grid cell, so the height never jumps between them */
+.reviews-stage {
+  display: grid;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.review:not(:first-child) {
+  visibility: hidden;
+}
+
+.review {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--review-gap);
+  margin: 0;
+}
+
+/* bottom padding keeps the text clear of the controls */
+.review-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 88px;
+}
+
+.review-image {
+  align-self: start;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.review-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.review-stars {
+  display: flex;
+  gap: 7px;
+  color: #b87700;
+  font-size: clamp(19px, 1rem + 0.4vw, 23px);
+}
+
+.review-stars i {
+  filter: drop-shadow(0 2px 6px rgb(184 119 0 / 35%));
+}
+
+.review-word {
+  display: inline-block;
+}
+
+.review-message {
+  margin: 28px 0 36px;
+  padding: 0;
+  border: 0;
+  font-family: var(--tt-alter-font);
+  font-style: italic;
+  font-size: clamp(1.4rem, 1.05rem + 1.1vw, 2.15rem);
+  line-height: 1.45;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
+}
+
+/* undo the theme's overlay style for figcaption */
+.review figcaption.review-author {
+  position: static;
+  padding: 0;
+  background: none;
+  margin: 0;
+  font-style: normal;
+  color: inherit;
+  text-align: inherit;
+}
+
+.review-couple,
+.review-location {
+  display: block;
+  text-transform: uppercase;
+}
+
+.review-couple {
+  font-size: clamp(1.1rem, 0.9rem + 0.8vw, 1.5rem);
+  font-weight: 500;
+  color: #291d02;
+}
+
+.review-location {
+  margin-top: 4px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--tt-text-muted-color);
+}
+
+/* controls sit at the foot of the text column, level with the bottom of the photo */
+.reviews-frame {
+  --review-gap: clamp(32px, 6vw, 96px);
+  position: relative;
+}
+
+.reviews-nav {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: calc((100% - var(--review-gap)) * 5 / 11 + var(--review-gap));
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid rgb(41 29 2 / 20%);
+}
+
+.reviews-nav .reviews-count {
+  width: auto;
+  margin-right: auto;
+  order: -1;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: #291d02;
+}
+
+.reviews-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgb(41 29 2 / 35%);
+  border-radius: 50%;
+  background: transparent;
+  color: #291d02;
+  cursor: pointer;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.reviews-arrow:hover,
+.reviews-arrow:focus-visible {
+  border-color: #291d02;
+  background-color: #291d02;
+  color: #fff;
+}
+
+.reviews-arrow::after {
+  content: "";
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+}
+
+.reviews-next::after {
+  transform: translateX(-2px) rotate(-45deg);
+}
+
+.reviews-prev::after {
+  transform: translateX(2px) rotate(135deg);
+}
+
+@media (max-width: 767px) {
+  .reviews-section {
+    padding: 20px 24px 0;
+  }
+
+  .preview-text.reviews-heading {
+    margin-bottom: 32px;
+    font-size: 3.75rem;
+  }
+
+  .reviews-heading .reviews-line.no-sm {
+    display: none;
+  }
+
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    text-align: center;
+  }
+
+  .review-image {
+    align-self: stretch;
+  }
+
+  .review-body {
+    padding-bottom: 0;
+  }
+
+  .review-stars {
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .review-message {
+    margin: 18px 0 22px;
+  }
+
+  .reviews-nav {
+    position: static;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 28px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .reviews-nav .reviews-count {
+    order: 0;
+    margin-right: 0;
+  }
+}
+
 /* contact us section */
 .contact-us-section .subtitle {
   font-size: calc(15px + 0.1vw);

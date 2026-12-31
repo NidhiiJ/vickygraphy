@@ -720,6 +720,8 @@
 					</div>
 					<!-- OUR WORK END -->
 
+					<?php require BASE_PATH . '/components/reviews.php'; ?>
+
 
 
 					<!-- =======================

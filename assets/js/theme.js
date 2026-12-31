@@ -3215,4 +3215,131 @@
       },
     },
   });
+
+  // Home page reviews
+  // =================
+  (function () {
+    const section = document.querySelector(".reviews-section");
+    if (!section) return;
+
+    const stage = section.querySelector(".reviews-stage");
+    const slides = Array.from(stage.querySelectorAll(".review"));
+    const count = section.querySelector(".reviews-count");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pad = (n) => String(n).padStart(2, "0");
+    let index = 0;
+    let timeline = null;
+
+    // Wrap each word so the quote can rise in word by word.
+    slides.forEach((slide) => {
+      const quote = slide.querySelector(".review-message");
+      const words = quote.textContent.trim().split(/\s+/);
+      quote.textContent = "";
+      words.forEach((word, i) => {
+        const span = document.createElement("span");
+        span.className = "review-word";
+        span.textContent = word;
+        if (i) quote.append(" ");
+        quote.append(span);
+      });
+    });
+
+    const parts = (slide) => ({
+      frame: slide.querySelector(".review-image"),
+      img: slide.querySelector(".review-image img"),
+      stars: slide.querySelectorAll(".review-stars i"),
+      words: slide.querySelectorAll(".review-word"),
+      author: slide.querySelector(".review-author"),
+    });
+
+    // Stars pop one by one, the quote rises, then the names settle.
+    function revealText(tl, slide, at) {
+      const p = parts(slide);
+      tl.fromTo(p.stars,
+        { scale: 0, rotation: -120, autoAlpha: 0 },
+        { scale: 1, rotation: 0, autoAlpha: 1, duration: 0.6, ease: "back.out(2.4)", stagger: 0.09 }, at)
+        .fromTo(p.words,
+          { y: 22, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.7, ease: "power3.out", stagger: 0.022 }, at + 0.15)
+        .fromTo(p.author,
+          { y: 18, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: 0.6, ease: "power3.out" }, at + 0.55);
+    }
+
+    // direction: 1 = next, -1 = previous
+    function go(direction) {
+      if (slides.length < 2) return;
+      if (timeline) timeline.progress(1);
+
+      const from = slides[index];
+      index = (index + direction + slides.length) % slides.length;
+      const to = slides[index];
+      count.textContent = pad(index + 1) + " / " + pad(slides.length);
+
+      if (reduced) {
+        gsap.set(from, { autoAlpha: 0 });
+        timeline = gsap.timeline().fromTo(to, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 });
+        return;
+      }
+
+      const a = parts(from);
+      const b = parts(to);
+      const hidden = direction > 0 ? "inset(0% 0% 0% 100%)" : "inset(0% 100% 0% 0%)";
+
+      gsap.set(from, { zIndex: 1 });
+      gsap.set(to, { zIndex: 2, autoAlpha: 1 });
+      gsap.set([...b.stars, ...b.words, b.author], { autoAlpha: 0 });
+
+      timeline = gsap.timeline({
+        onComplete: () => gsap.set(from, { autoAlpha: 0 }),
+      });
+      timeline
+        .to([a.author, ...a.words, ...a.stars],
+          { y: -16, autoAlpha: 0, duration: 0.3, ease: "power2.in", stagger: 0.004 }, 0)
+        .fromTo(b.frame,
+          { clipPath: hidden },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.1, ease: "expo.inOut" }, 0)
+        .fromTo(b.img,
+          { scale: 1.3, xPercent: 8 * direction },
+          { scale: 1, xPercent: 0, duration: 1.4, ease: "expo.out" }, 0.15)
+        .fromTo(a.img,
+          { scale: 1, xPercent: 0 },
+          { scale: 1.1, xPercent: -8 * direction, duration: 1.1, ease: "expo.inOut" }, 0);
+      revealText(timeline, to, 0.65);
+    }
+
+    // Play the first review's entrance when it scrolls into view.
+    if (!reduced) {
+      const first = parts(slides[0]);
+      gsap.set([...first.stars, ...first.words, first.author], { autoAlpha: 0 });
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        observer.disconnect();
+        if (index !== 0) return;
+        timeline = gsap.timeline();
+        revealText(timeline, slides[0], 0);
+      }, { threshold: 0.35 });
+      observer.observe(stage);
+    }
+
+    section.querySelector(".reviews-next").addEventListener("click", () => go(1));
+    section.querySelector(".reviews-prev").addEventListener("click", () => go(-1));
+    section.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    });
+
+    // Swipe or drag
+    let startX = null;
+    stage.addEventListener("pointerdown", (e) => { startX = e.clientX; });
+    stage.addEventListener("pointercancel", () => { startX = null; });
+    window.addEventListener("pointerup", (e) => {
+      if (startX === null) return;
+      const moved = e.clientX - startX;
+      startX = null;
+      if (Math.abs(moved) > 50) go(moved < 0 ? 1 : -1);
+    });
+    stage.addEventListener("dragstart", (e) => e.preventDefault());
+  })();
+
 })(jQuery);
