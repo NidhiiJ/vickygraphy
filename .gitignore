@@ -18,3 +18,6 @@ Thumbs.db
 
 # Git worktrees
 .worktrees/
+
+# Local planning docs
+docs/superpowers/
