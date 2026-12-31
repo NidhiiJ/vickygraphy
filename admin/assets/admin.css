@@ -155,7 +155,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* Contact sheet: photographs edge to edge on the wall, square corners, controls always visible */
 .sheet {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(calc(50% - 2px), 260px), 1fr));
     gap: 4px;
     margin: 0;
     padding: 4px;
@@ -177,18 +177,20 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .controls { display: flex; flex-wrap: wrap; gap: 4px; }
 .controls .btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; border-color: var(--rule); font-size: 0.875rem; }
 .controls .btn-danger { border-color: transparent; }
-/* In a frame: the order buttons share the first row, the photo's own actions the second */
-.frame .controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: auto; padding: 8px 4px 4px; }
-.frame .controls > * { grid-column: span 3; }
-.frame .controls > .drag, .frame .controls > [data-move] { grid-column: span 2; }
-.frame .controls > :nth-child(4):last-child { grid-column: 1 / -1; }
+.controls .move { flex: 0 0 40px; padding: 0; }
+.move svg { flex: none; }
+/* In a frame everything sits in one row. A narrow frame puts the two arrows on a row of their own. */
+.frame .controls { margin-top: auto; padding: 8px 4px 4px; }
 .badge { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: 4px; background: var(--wall); font-size: 0.875rem; font-weight: 600; }
-.drag { cursor: grab; touch-action: none; }
-.drag::before { content: ""; width: 8px; height: 14px; background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 0 / 4px 5px; }
-@container (max-width: 200px) {
-    .frame .controls > .btn, .frame .controls > .badge, .frame .controls > .drag { grid-column: 1 / -1; padding: 0 2px; }
-    .frame .controls > [data-move] { grid-column: span 3; }
+.auto-cover > li:first-child [data-action="set_cover"], .auto-cover > li:not(:first-child) .badge { display: none; }
+@container (max-width: 249px) {
+    .frame .controls { padding: 8px 2px 2px; }
+    .frame .controls > .move { flex: 1 1 calc(50% - 2px); }
+    .frame .controls > .btn:not(.move), .frame .controls > .badge { padding: 0 2px; }
 }
+[data-sortable] .frame img, [data-sortable] .row-thumb { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sort-help { margin: 0 0 8px; }
+.on-touch { display: none; }
 .is-ghost { opacity: 0.3; outline: 2px dashed var(--ink); }
 
 /* Rows: films and reviews */
@@ -205,7 +207,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .drop { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; padding: 24px 16px; border: 2px dashed #b4b1aa; border-radius: 4px; text-align: center; }
 .drop p { margin: 0; color: var(--quiet); }
 .drop.is-over { border-color: var(--ink); background: var(--wall); }
-.uploads { flex-basis: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.uploads { flex-basis: 100%; max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; text-align: left; }
 .uploads li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 0.875rem; }
 .uploads .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uploads progress { grid-column: 1 / -1; width: 100%; height: 4px; accent-color: var(--ink); }
@@ -242,6 +244,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .confirm { width: min(440px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 4px; color: var(--ink); }
 .confirm::backdrop { background: rgb(0 0 0 / 0.6); }
 .confirm h2 { overflow-wrap: anywhere; }
+.confirm-photo { display: block; max-width: 100%; max-height: 180px; margin-bottom: 16px; }
 .confirm p { color: var(--quiet); }
 .confirm .actions { justify-content: flex-end; margin-top: 24px; }
 
@@ -250,6 +253,18 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .is-signed-out .brand { width: min(320px, 80%); margin: 0; pointer-events: none; }
 .is-signed-out .page { margin-left: min(40%, 520px); padding-top: max(40px, 18vh); }
 .is-signed-out .status { left: calc(min(40%, 520px) + 16px); }
+
+/* Gallery screens */
+.editor-state { margin: -12px 0 24px; }
+.cover-empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; padding: 12px; background: var(--wall); color: var(--quiet); font-size: 0.875rem; text-align: center; }
+.frame > a { display: flex; flex: 1; flex-direction: column; text-decoration: none; }
+.frame > a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.danger-zone p { color: var(--quiet); }
+
+@media (pointer: coarse) {
+    .on-touch { display: inline; }
+    .drop > p { display: none; } /* nothing to drag from on a phone */
+}
 
 @media (max-width: 799px) {
     .rail { position: sticky; inset: 0 0 auto 0; width: auto; max-height: 100vh; max-height: 100dvh; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 10px 16px; }

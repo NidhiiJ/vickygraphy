@@ -33,37 +33,44 @@
  *                      <img class="preview" id="c-preview" src="/..." alt="" (hidden if none)>
  *                      <input id="c" type="file" name="cover" accept="image/*" data-preview="c-preview"></div>
  *
- * PHOTOS    A contact sheet. Add sheet-three for three fixed columns (home grid, Work page order),
- *           sheet-natural to keep each photo's own shape. is-hidden dims a frame.
+ * PHOTOS    A contact sheet, two across on a phone. Add sheet-three for three fixed columns (home grid,
+ *           Work page order), sheet-natural to keep each photo's own shape. is-hidden dims a frame.
+ *           Put <?= sort_help() ?> above every sortable sheet or list.
  *           <ul class="sheet" data-sortable="photos">
  *             <li class="frame" data-id="7">
  *               <img src="/uploads/..." alt="Photo 1" loading="lazy">     (may be wrapped in <a>)
  *               <p class="caption"><strong>Pune</strong><span>Gallery, 12 photos</span>
  *                  <span class="state">On website</span></p>           (optional; "state is-hidden">Hidden)
  *               <div class="controls">
- *                 <?= sort_controls() ?>                                (Drag, Earlier, Later)
+ *                 <?= sort_controls() ?>                                (earlier and later arrows)
  *                 <button type="button" class="btn" data-action="set_cover" data-params='{"gallery_id":1,"id":7}'
  *                         data-done="Cover changed">Use as cover</button>
  *                 <span class="badge">Cover</span>                      (instead of the button, on the cover)
+ *                 When nobody has chosen a cover, the first photo is it: give the ul class="auto-cover",
+ *                 render both the button and the badge in every frame, and CSS shows the right one.
  *                 <button type="button" class="btn btn-danger" data-action="delete_photo" data-params='{"id":7}'
  *                         data-confirm="Delete this photo?">Delete</button>
  *           </div></li></ul>
- *           Build data-params with e(json_encode([...])).
+ *           Build data-params with e(json_encode([...])). The controls sit in one row; a narrow frame
+ *           puts the arrows above the other buttons. Nothing else is needed for that.
  *
  * ROWS      Same attributes as the sheet, for films and reviews:
  *           <ul class="rows" data-sortable="reviews"><li class="row" data-id="3">
  *             <img class="row-thumb" src="..." alt="">
  *             <div class="row-body"><h3><a href="...">Asha & Ravi</a></h3><p>Vapi, 5 stars</p>
  *                  <p class="state">On website</p></div>
- *             <div class="controls"><?= sort_controls() ?> ...buttons...</div></li></ul>
+ *             <div class="controls"><?= sort_controls(true) ?> ...buttons...</div></li></ul>
+ *           sort_controls(true) points the arrows up and down, for lists that run downwards.
  *
- * ORDERING  data-sortable="<list>" (photos | work_grid | featured | slider | home | reviews) gives drag
- *           (by [data-drag] only, so phones can still scroll) and data-move="-1|1" buttons. Both post
+ * ORDERING  data-sortable="<list>" (photos | work_grid | featured | slider | home | reviews) makes the
+ *           picture of each item (.frame img, .row-thumb) its drag handle, and runs the data-move="-1|1"
+ *           buttons. On touch a press-and-hold starts the drag, so phones can still scroll. Both post
  *           `reorder` with list and the data-id of every item, then say "Order saved".
  *
  * ACTIONS   data-action + data-params posts to action.php. With data-confirm (the question, naming what
  *           goes) a dialog opens first; optional data-confirm-body (what happens) and data-confirm-label
  *           (default "Delete"). data-done is the status message. data-redirect="/admin/" leaves the page.
+ *           Inside a .frame or .row the dialog also shows that item's picture.
  *
  * REFRESH   After an action or upload, every element with data-region and an id is re-read from the server
  *           and swapped in. Wrap each list, and its empty state, in <div id="photos" data-region>.
@@ -115,10 +122,22 @@ function redirect(string $to): never {
     exit;
 }
 
-function sort_controls(): string {
-    return '<button type="button" class="btn drag" data-drag aria-hidden="true" tabindex="-1">Drag</button>'
-        . '<button type="button" class="btn" data-move="-1" aria-label="Move earlier">Earlier</button>'
-        . '<button type="button" class="btn" data-move="1" aria-label="Move later">Later</button>';
+function sort_controls(bool $vertical = false): string {
+    $arrows = $vertical
+        ? [-1 => 'M9 15V3M4 8l5-5 5 5', 1 => 'M9 3v12M4 10l5 5 5-5']
+        : [-1 => 'M15 9H3M8 4L3 9l5 5', 1 => 'M3 9h12M10 4l5 5-5 5'];
+    $html = '';
+    foreach ($arrows as $step => $path) {
+        $label = $step < 0 ? 'Move earlier' : 'Move later';
+        $html .= "<button type=\"button\" class=\"btn move\" data-move=\"$step\" aria-label=\"$label\" title=\"$label\">"
+            . "<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path d=\"$path\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"/></svg></button>";
+    }
+    return $html;
+}
+
+/** The one line of instructions that goes above anything that can be rearranged. */
+function sort_help(string $thing = 'photo'): string {
+    return '<p class="help sort-help">Drag a ' . e($thing) . ' to move it, or use the arrows.<span class="on-touch"> Press and hold it first.</span></p>';
 }
 
 function admin_header(string $title, string $nav = '', string $actions = '', ?array $back = null): void {
@@ -186,6 +205,7 @@ function admin_footer(): void {
 <dialog class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
     <form method="dialog">
         <h2 id="confirm-title"></h2>
+        <img class="confirm-photo" alt="" hidden>
         <p id="confirm-body"></p>
         <div class="actions">
             <button class="btn" value="cancel" autofocus>Cancel</button>

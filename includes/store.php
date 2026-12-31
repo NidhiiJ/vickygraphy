@@ -58,6 +58,42 @@ function slugify(string $title, array $taken): string {
 
 // Galleries and photos
 
+const TITLE_MAX = 120;
+
+/** What is wrong with a gallery name, or null if it will do. */
+function gallery_title_problem(string $title): ?string {
+    if (!mb_check_encoding($title, 'UTF-8') || trim($title) === '') return 'Give the gallery a name.';
+    return mb_strlen($title) > TITLE_MAX ? 'Use a name of ' . TITLE_MAX . ' characters or fewer.' : null;
+}
+
+/** Every gallery in Work page order, hidden and empty ones too, with its photo count and cover. */
+function admin_galleries(): array {
+    return run_sql(
+        'SELECT g.id, g.title, g.is_visible, COALESCE(c.thumb_path, g.cover_path, f.thumb_path) AS image,
+                (SELECT COUNT(*) FROM photos WHERE gallery_id = g.id) AS photos
+         FROM galleries g
+         LEFT JOIN photos f ON f.id = (SELECT id FROM photos WHERE gallery_id = g.id ORDER BY position, id LIMIT 1)
+         LEFT JOIN photos c ON c.id = g.cover_photo_id AND c.gallery_id = g.id
+         ORDER BY g.grid_position, g.id'
+    )->fetchAll();
+}
+
+function gallery_photos(int $galleryId): array {
+    return run_sql('SELECT id, path, thumb_path FROM photos WHERE gallery_id = ? ORDER BY position, id', [$galleryId])->fetchAll();
+}
+
+/** Resizes an uploaded file and adds it to the gallery. If it cannot be recorded, the new files go too. */
+function photo_upload(int $galleryId, string $tmpFile): int {
+    [$path, $thumb] = save_photo($tmpFile, "gallery-$galleryId", [2000, 900]);
+    try {
+        return photo_add($galleryId, $path, $thumb);
+    } catch (Throwable $ex) {
+        delete_upload($path);
+        delete_upload($thumb);
+        throw $ex;
+    }
+}
+
 function gallery_create(string $title): int {
     return transactional(fn() => insert_row('galleries', [
         'slug' => slugify($title, run_sql('SELECT slug FROM galleries')->fetchAll(PDO::FETCH_COLUMN)),
@@ -86,6 +122,7 @@ function gallery_delete(int $id): void {
         delete_upload($photo['path']);
         delete_upload($photo['thumb_path']);
     }
+    @rmdir(ROOT . "/uploads/gallery-$id"); // only succeeds once it is empty
 }
 
 function gallery_set_cover(int $galleryId, int $photoId): void {

@@ -31,8 +31,13 @@
         }
         return body;
     }
+    let loggedOut = false;
     function readReply(code, text) {
         if (code === 401) {
+            loggedOut = true; // also lets the page leave in the middle of an upload
+            sessionStorage.setItem('flashError', uploading
+                ? 'You were logged out before all the photos were added. Log in and add the missing ones again.'
+                : 'You were logged out. Log in and try that again.');
             location.href = '/admin/login';
             throw new Error('You have been logged out. Log in again.');
         }
@@ -91,7 +96,10 @@
             list.dataset.ready = '1';
             window.Sortable.create(list, {
                 draggable: '[data-id]',
-                handle: '[data-drag]',
+                handle: '.frame img, .row-thumb',
+                delay: 250,
+                delayOnTouchOnly: true, // a swipe still scrolls the page
+                touchStartThreshold: 5,
                 ghostClass: 'is-ghost',
                 animation: reducedMotion ? 0 : 150,
                 onEnd: (event) => { if (event.oldIndex !== event.newIndex) saveOrder(list); },
@@ -118,6 +126,11 @@
         const body = dialog.querySelector('#confirm-body');
         body.textContent = button.dataset.confirmBody || 'This cannot be undone.';
         dialog.querySelector('[value="ok"]').textContent = button.dataset.confirmLabel || 'Delete';
+        const item = button.closest('.frame, .row');
+        const source = item && item.querySelector('img');
+        const photo = dialog.querySelector('.confirm-photo');
+        photo.hidden = !source;
+        if (source) photo.src = source.currentSrc || source.src;
         dialog.returnValue = '';
         dialog.showModal();
         return new Promise((resolve) => {
@@ -182,6 +195,7 @@
         const run = async () => {
             let added = 0;
             for (const { file, row } of jobs) {
+                if (loggedOut) return;
                 const result = row.querySelector('.result');
                 const progress = row.querySelector('progress');
                 result.textContent = 'Uploading';
@@ -206,7 +220,7 @@
         };
         queues.set(zone, (queues.get(zone) || Promise.resolve()).then(run));
     }
-    window.addEventListener('beforeunload', (e) => { if (uploading) e.preventDefault(); });
+    window.addEventListener('beforeunload', (e) => { if (uploading && !loggedOut) e.preventDefault(); });
 
     const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((type) => {
@@ -264,9 +278,12 @@
     });
 
     setUpLists();
+    const problem = sessionStorage.getItem('flashError');
     const flash = sessionStorage.getItem('flash') || document.body.dataset.flash;
     sessionStorage.removeItem('flash');
-    if (flash) say(flash);
+    sessionStorage.removeItem('flashError');
+    if (problem) say(problem, true);
+    else if (flash) say(flash);
 
     window.admin = { post, say, refresh };
 })();
