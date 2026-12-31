@@ -3,6 +3,13 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/video.php';
 
+/** True once any read in this request has failed, so "nothing there" can be told apart from "cannot look". */
+function read_failed(?bool $set = null): bool {
+    static $failed = false;
+    if ($set !== null) $failed = $set;
+    return $failed;
+}
+
 function read_rows(string $sql, array $params = []): array {
     try {
         $query = db()->prepare($sql);
@@ -10,6 +17,7 @@ function read_rows(string $sql, array $params = []): array {
         return $query->fetchAll();
     } catch (PDOException $ex) {
         error_log('Content read failed: ' . $ex->getMessage());
+        read_failed(true);
         return [];
     }
 }

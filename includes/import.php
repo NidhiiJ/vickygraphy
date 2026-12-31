@@ -8,8 +8,10 @@ function run_import(): void {
     $seed = require __DIR__ . '/seed-data.php';
 
     transactional(function () use ($work, $reviews, $seed) {
-        if (run_sql('SELECT COUNT(*) FROM galleries')->fetchColumn() > 0) {
-            throw new RuntimeException('The content has already been imported.');
+        foreach (['galleries', 'films', 'home_photos', 'reviews'] as $table) {
+            if (run_sql("SELECT COUNT(*) FROM $table")->fetchColumn() > 0) {
+                throw new RuntimeException('The content has already been imported.');
+            }
         }
         $filmIds = import_grid($seed['grid'], $work);
         import_featured($seed['featured'], $filmIds);

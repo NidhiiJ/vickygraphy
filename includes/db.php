@@ -12,8 +12,9 @@ function load_config(): array {
 }
 
 function db(): PDO {
-    static $pdo;
-    if ($pdo === null) {
+    static $pdo, $failure;
+    if ($failure) throw $failure; // during an outage, one timeout per request is enough
+    if ($pdo === null) try {
         $c = load_config();
         $pdo = new PDO("mysql:host={$c['db_host']};dbname={$c['db_name']};charset=utf8mb4", $c['db_user'], $c['db_pass'], [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -21,6 +22,8 @@ function db(): PDO {
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_TIMEOUT => 3, // public pages must not hang when the database is down
         ]);
+    } catch (PDOException $ex) {
+        throw $failure = $ex;
     }
     return $pdo;
 }

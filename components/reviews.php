@@ -32,7 +32,7 @@ if (!$reviews) return; // no visible reviews: leave the whole section out
 			<?php endforeach; ?>
 		</div>
 
-		<div class="reviews-nav">
+		<div class="reviews-nav"<?= count($reviews) < 2 ? ' style="display:none"' : '' ?>>
 			<button type="button" class="reviews-arrow reviews-prev" aria-label="Previous review"></button>
 			<span class="reviews-count">01 / <?= str_pad((string) count($reviews), 2, '0', STR_PAD_LEFT) ?></span>
 			<button type="button" class="reviews-arrow reviews-next" aria-label="Next review"></button>

@@ -170,10 +170,13 @@ test('public reads are empty when the database fails', function () {
     db()->exec('DROP TABLE photos, galleries, films, home_photos, reviews');
     db()->exec('SET FOREIGN_KEY_CHECKS=1');
     $log = ini_set('error_log', $file = tempnam(sys_get_temp_dir(), 'vg'));
+    read_failed(false);
     try {
         same([], work_grid()); same([], featured_films()); same([], home_slider());
         same([], home_photos()); same([], visible_reviews()); same(null, public_gallery('a'));
         same(7, substr_count(file_get_contents($file), 'SQLSTATE'));
+        ok(read_failed(), 'the failure was not recorded');
+        read_failed(false);
     } finally {
         ini_set('error_log', (string) $log); unlink($file);
     }

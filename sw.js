@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vickygraphy-v8';
+const CACHE_NAME = 'vickygraphy-v9';
 
 const STATIC_ASSETS = [
     '/assets/css/helper.css',

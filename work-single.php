@@ -5,6 +5,12 @@ $slug = $_GET['project'] ?? null;
 $project = is_string($slug) ? public_gallery($slug) : null;
 
 // Validation
+if (!$project && read_failed()) {
+    http_response_code(503);
+    header('Retry-After: 300');
+    require BASE_PATH . '/components/unavailable.php';
+    exit;
+}
 if (!$project) {
     http_response_code(404);
     echo "Project not found";

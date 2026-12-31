@@ -76,3 +76,16 @@ test('deleting an imported photo also drops it as cover or slide', function () {
 test('import runs only once', function () {
     try { run_import(); ok(false, 'ran twice'); } catch (RuntimeException) { ok(true); }
 });
+test('import refuses to add to content that is already there', function () {
+    $rows = [
+        "INSERT INTO films (title, video_url, cover_path) VALUES ('F', 'https://youtu.be/dQw4w9WgXcQ', 'assets/c.jpg')",
+        "INSERT INTO home_photos (path, position) VALUES ('assets/a.jpg', 1)",
+        "INSERT INTO reviews (couple, location, rating, message, image_path, position) VALUES ('A', 'B', 5, 'm', 'assets/r.jpg', 1)",
+    ];
+    foreach ($rows as $sql) {
+        fresh_db();
+        db()->exec($sql);
+        try { run_import(); ok(false, "imported over: $sql"); } catch (RuntimeException) { ok(true); }
+        same('0', (string) db()->query('SELECT COUNT(*) FROM galleries')->fetchColumn());
+    }
+});

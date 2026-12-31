@@ -1244,7 +1244,7 @@
         if (tt_isMobile) {
           tl_ttStPortfItem.to($this, { scale: 0.78 });
           tl_ttStPortfItem.to(
-            $this.find(".tt-stp-item-image img, .tt-stp-item-video video"),
+            $this.find(".tt-stp-item-image img, .tt-stp-item-video img, .tt-stp-item-video video"),
             { scale: 1.15 },
             0,
           );
@@ -1252,7 +1252,7 @@
         } else {
           tl_ttStPortfItem.to($this, { scale: 0.78 });
           tl_ttStPortfItem.to(
-            $this.find(".tt-stp-item-image img, .tt-stp-item-video video"),
+            $this.find(".tt-stp-item-image img, .tt-stp-item-video img, .tt-stp-item-video video"),
             { scale: 1.15 },
             0,
           );
