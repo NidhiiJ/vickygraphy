@@ -66,6 +66,9 @@ try {
         case 'delete_gallery':
             gallery_delete(posted_id('id'));
             break;
+        case 'delete_film':
+            film_delete(posted_id('id'));
+            break;
         default:
             reply(400, 'That is not possible. Reload the page and try again.');
     }

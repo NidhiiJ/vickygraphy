@@ -96,7 +96,7 @@
             list.dataset.ready = '1';
             window.Sortable.create(list, {
                 draggable: '[data-id]',
-                handle: '.frame img, .row-thumb',
+                handle: '.frame img, .cover-empty, .row-thumb',
                 delay: 250,
                 delayOnTouchOnly: true, // a swipe still scrolls the page
                 touchStartThreshold: 5,
@@ -234,6 +234,16 @@
         });
     });
 
+    // The preview shows the chosen file, or goes back to the saved one
+    function showChosen(input) {
+        const preview = document.getElementById(input.dataset.preview);
+        if (preview.dataset.saved === undefined) preview.dataset.saved = preview.getAttribute('src') || '';
+        const source = input.files.length ? URL.createObjectURL(input.files[0]) : preview.dataset.saved;
+        preview.onerror = () => { preview.hidden = true; };
+        preview.hidden = !source;
+        if (source) preview.src = source;
+    }
+
     document.addEventListener('change', (e) => {
         const input = e.target;
         if (input.type !== 'file' || !input.files.length) return;
@@ -241,11 +251,13 @@
         if (zone) {
             upload(zone, input.files);
             input.value = '';
-        } else if (input.dataset.preview) {
-            const preview = document.getElementById(input.dataset.preview);
-            preview.src = URL.createObjectURL(input.files[0]);
-            preview.hidden = false;
+            return;
         }
+        if (input.dataset.maxMb && input.files[0].size > input.dataset.maxMb * 1024 * 1024) {
+            input.value = '';
+            say(input.dataset.tooLarge, true);
+        }
+        if (input.dataset.preview) showChosen(input);
     });
 
     document.addEventListener('click', (e) => {

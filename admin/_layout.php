@@ -19,6 +19,9 @@
  *             <div class="actions"><button class="btn btn-primary">Save</button></div> </form>
  *           data-busy disables the button and shows that text while sending. File forms need
  *           enctype="multipart/form-data".
+ *           text_field(), image_field() and switch_field() below print the markup described here, and
+ *           posted_file() reads a chosen file. data-max-mb + data-too-large on a file input refuses a
+ *           file in the browser, so the rest of the form is not lost to an oversized request.
  *           Field:   <div class="field has-error"> <label for="x">Name</label>
  *                      <p class="field-error" id="x-error">Give the gallery a name.</p>
  *                      <input id="x" name="x" type="text"> <p class="help">One sentence.</p> </div>
@@ -112,6 +115,63 @@ const FORM_EXPIRED = 'This page had been open for a while, or the file was too l
 /** A posted text field, trimmed; never an array. */
 function posted(string $name): string {
     return is_string($_POST[$name] ?? null) ? trim($_POST[$name]) : '';
+}
+
+/** True when PHP threw the whole form away for being too large, so there are no values to read. */
+function form_too_large(): bool {
+    return $_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+}
+
+/** The temporary path of a chosen file, or null if none was chosen or it did not arrive (then $errors says why). */
+function posted_file(string $name, array &$errors): ?string {
+    $file = $_FILES[$name] ?? null;
+    $code = is_int($file['error'] ?? null) ? $file['error'] : UPLOAD_ERR_NO_FILE;
+    if ($code === UPLOAD_ERR_OK && is_uploaded_file($file['tmp_name'])) return $file['tmp_name'];
+    if ($code === UPLOAD_ERR_NO_FILE) return null;
+    if ($code === UPLOAD_ERR_INI_SIZE || $code === UPLOAD_ERR_FORM_SIZE) {
+        $errors[$name] = 'This file is too large for the website to accept. Export a smaller copy and choose it again.';
+    } else {
+        if ($code !== UPLOAD_ERR_PARTIAL) error_log("Upload failed with PHP error $code");
+        $errors[$name] = 'The file did not arrive. Please choose it again.';
+    }
+    return null;
+}
+
+/** The label and error message that open a .field; the caller adds the input and closes the div. */
+function field_open(string $name, string $label, array $errors): void {
+    $error = $errors[$name] ?? '';
+    echo '<div class="field' . ($error ? ' has-error' : '') . '">';
+    echo '<label for="' . e($name) . '">' . e($label) . '</label>';
+    if ($error) echo '<p class="field-error" id="' . e($name) . '-error">' . e($error) . '</p>';
+}
+
+/** The attributes that tie an invalid input to its message. */
+function invalid_attributes(string $name, array $errors): string {
+    return isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="' . e($name) . '-error"' : '';
+}
+
+/** One line of text. $attributes is trusted HTML written by the screen. */
+function text_field(string $name, string $label, string $value, array $errors, string $attributes = '', string $help = ''): void {
+    field_open($name, $label, $errors);
+    echo '<input id="' . e($name) . '" name="' . e($name) . '" type="text" value="' . e($value) . '" autocomplete="off" required ' . $attributes . invalid_attributes($name, $errors) . '>';
+    if ($help) echo '<p class="help">' . e($help) . '</p>';
+    echo '</div>';
+}
+
+/** A photo to choose, showing the one saved now. It is required until there is one. */
+function image_field(string $name, string $label, ?string $current, array $errors, string $help): void {
+    field_open($name, $label, $errors);
+    echo '<img class="preview" id="' . e($name) . '-preview"' . ($current === null ? ' hidden' : ' src="/' . e($current) . '"') . ' alt="">';
+    echo '<input id="' . e($name) . '" name="' . e($name) . '" type="file" accept="image/jpeg,image/png,image/webp" data-preview="' . e($name) . '-preview"'
+        . ' data-max-mb="25" data-too-large="This photo is over 25 MB. Export a smaller copy and choose it again."'
+        . ($current === null ? ' required' : '') . invalid_attributes($name, $errors) . '>';
+    echo '<p class="help">' . e($help) . ($current === null ? '' : ' Choose a file only if you want to replace this one.') . '</p>';
+    echo '</div>';
+}
+
+function switch_field(string $name, string $label, bool $on, string $note = ''): void {
+    echo '<label class="switch"><input type="checkbox" role="switch" name="' . e($name) . '" value="1"' . ($on ? ' checked' : '') . '>'
+        . '<span class="switch-track" aria-hidden="true"></span><span>' . e($label) . ($note ? '<small>' . e($note) . '</small>' : '') . '</span></label>';
 }
 
 /** Shown in the status bar on the next screen. */

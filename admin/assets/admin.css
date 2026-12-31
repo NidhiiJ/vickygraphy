@@ -188,7 +188,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
     .frame .controls > .move { flex: 1 1 calc(50% - 2px); }
     .frame .controls > .btn:not(.move), .frame .controls > .badge { padding: 0 2px; }
 }
-[data-sortable] .frame img, [data-sortable] .row-thumb { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[data-sortable] .frame img, [data-sortable] .cover-empty, [data-sortable] .row-thumb { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sort-help { margin: 0 0 8px; }
 .on-touch { display: none; }
 .is-ghost { opacity: 0.3; outline: 2px dashed var(--ink); }

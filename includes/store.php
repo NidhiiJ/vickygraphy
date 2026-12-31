@@ -2,6 +2,7 @@
 // Admin writes. Positions start at 1 and new items go to the end of their list.
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/images.php';
+require_once __DIR__ . '/video.php';
 
 function run_sql(string $sql, array $params = []): PDOStatement {
     $query = db()->prepare($sql);
@@ -60,16 +61,22 @@ function slugify(string $title, array $taken): string {
 
 const TITLE_MAX = 120;
 
+/** What is wrong with a typed value, or null if it will do. $missing asks for an empty one. */
+function text_problem(string $value, int $max, string $missing, string $tooLong): ?string {
+    if (!mb_check_encoding($value, 'UTF-8') || trim($value) === '') return $missing;
+    return mb_strlen($value) > $max ? $tooLong : null;
+}
+
 /** What is wrong with a gallery name, or null if it will do. */
 function gallery_title_problem(string $title): ?string {
-    if (!mb_check_encoding($title, 'UTF-8') || trim($title) === '') return 'Give the gallery a name.';
-    return mb_strlen($title) > TITLE_MAX ? 'Use a name of ' . TITLE_MAX . ' characters or fewer.' : null;
+    return text_problem($title, TITLE_MAX, 'Give the gallery a name.', 'Use a name of ' . TITLE_MAX . ' characters or fewer.');
 }
 
 /** Every gallery in Work page order, hidden and empty ones too, with its photo count and cover. */
 function admin_galleries(): array {
     return run_sql(
-        'SELECT g.id, g.title, g.is_visible, COALESCE(c.thumb_path, g.cover_path, f.thumb_path) AS image,
+        'SELECT g.id, g.title, g.is_visible, g.grid_position, g.slider_position, g.slider_image,
+                COALESCE(c.thumb_path, g.cover_path, f.thumb_path) AS image,
                 (SELECT COUNT(*) FROM photos WHERE gallery_id = g.id) AS photos
          FROM galleries g
          LEFT JOIN photos f ON f.id = (SELECT id FROM photos WHERE gallery_id = g.id ORDER BY position, id LIMIT 1)
@@ -156,6 +163,47 @@ function photo_delete(int $id): void {
 }
 
 // Films
+
+const VIDEO_LINK_MAX = 500;
+
+/** What is wrong with a film's name and link, keyed by form field. */
+function film_problems(string $title, string $link): array {
+    $problems = [
+        'title' => text_problem($title, TITLE_MAX, 'Give the film a name.', 'Use a name of ' . TITLE_MAX . ' characters or fewer.'),
+        'video_url' => text_problem($link, VIDEO_LINK_MAX, 'Paste the link to the video.', 'This link is too long. Copy the sharing link again.')
+            ?? (video_embed_url($link) === null ? 'That link was not recognised. Paste a sharing link to one video from Google Drive, YouTube or Vimeo.' : null),
+    ];
+    return array_filter($problems);
+}
+
+/** Every film, in Work page order, then the ones that are only in Featured Films or nowhere. */
+function admin_films(): array {
+    return run_sql('SELECT * FROM films ORDER BY grid_position IS NULL, grid_position, featured_position IS NULL, featured_position, id')->fetchAll();
+}
+
+/** Where a film appears, in the words used on screen. */
+function film_places(array $film): string {
+    $places = [];
+    if ($film['featured_position'] !== null) $places[] = 'Featured Films';
+    if ($film['grid_position'] !== null) $places[] = 'Work page';
+    return $places ? implode(', ', $places) : 'Not shown anywhere';
+}
+
+/** The Work page grid as arranged in the admin, hidden and empty galleries included. */
+function admin_work_grid(): array {
+    $items = [];
+    foreach (admin_galleries() as $g) {
+        $items[] = ['id' => "gallery:{$g['id']}", 'kind' => 'Gallery', 'title' => $g['title'], 'image' => $g['image'],
+            'visible' => (bool) $g['is_visible'], 'position' => $g['grid_position']];
+    }
+    foreach (admin_films() as $f) {
+        if ($f['grid_position'] === null) continue;
+        $items[] = ['id' => "film:{$f['id']}", 'kind' => 'Film', 'title' => $f['title'], 'image' => $f['cover_path'],
+            'visible' => (bool) $f['is_visible'], 'position' => $f['grid_position']];
+    }
+    usort($items, fn($a, $b) => $a['position'] <=> $b['position']); // stable: galleries first on a tie, as on the site
+    return $items;
+}
 
 function film_save(?int $id, array $f): int {
     $old = null;
