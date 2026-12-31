@@ -21,3 +21,10 @@ Thumbs.db
 
 # Local planning docs
 docs/superpowers/
+
+
+# CMS local config and uploads
+config.php
+uploads/*
+!uploads/.htaccess
+.playwright-mcp/

@@ -58,9 +58,15 @@
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^(includes|tests|docs)(/|$) - [F,L]
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}\.php -f
   RewriteRule ^(.*)$ $1.php [NC,L]
 </IfModule>
 
 ErrorDocument 404 /404.php
+
+<FilesMatch "^(config(\.example)?\.php|.*\.md|.*\.sql)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes
