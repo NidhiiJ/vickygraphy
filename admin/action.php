@@ -75,6 +75,9 @@ try {
         case 'delete_home':
             home_photo_delete(posted_id('id'));
             break;
+        case 'delete_review':
+            review_delete(posted_id('id'));
+            break;
         default:
             reply(400, 'That is not possible. Reload the page and try again.');
     }

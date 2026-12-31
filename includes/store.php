@@ -276,6 +276,22 @@ function home_photo_delete(int $id): void {
 
 // Reviews
 
+const REVIEW_MAX = 1000;
+
+/** What is wrong with the typed parts of a review, keyed by form field. */
+function review_problems(string $couple, string $location, string $rating, string $message): array {
+    return array_filter([
+        'couple' => text_problem($couple, TITLE_MAX, "Add the couple's names.", 'Use ' . TITLE_MAX . ' characters or fewer.'),
+        'location' => text_problem($location, TITLE_MAX, 'Say where the wedding or shoot was.', 'Use ' . TITLE_MAX . ' characters or fewer.'),
+        'rating' => preg_match('/^[1-5]$/D', $rating) ? null : 'Choose how many stars.',
+        'message' => text_problem($message, REVIEW_MAX, 'Type what the couple said.', 'This is too long. Use ' . REVIEW_MAX . ' characters or fewer.'),
+    ]);
+}
+
+function admin_reviews(): array {
+    return run_sql('SELECT * FROM reviews ORDER BY position, id')->fetchAll();
+}
+
 function review_save(?int $id, array $r): int {
     $values = [
         'couple' => $r['couple'],
