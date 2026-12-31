@@ -77,9 +77,10 @@ admin_header($review['couple'] ?? 'Add review', 'reviews', '', $back);
 </div>
 <?php endif; ?>
 
-<form class="form" method="post" action="/admin/review<?= $review ? "?id=$id" : '' ?>" enctype="multipart/form-data" data-busy="Saving…">
+<form class="form form-split panel" method="post" action="/admin/review<?= $review ? "?id=$id" : '' ?>" enctype="multipart/form-data" data-busy="Saving…">
     <?= csrf_field() ?>
     <?php if (isset($errors['form'])): ?><p class="notice is-error" role="alert"><?= e($errors['form']) ?></p><?php endif; ?>
+    <div class="col">
     <?php
     text_field('couple', "Couple's names", $couple, $errors, 'maxlength="' . TITLE_MAX . '"');
     text_field('location', 'Wedding or shoot location', $location, $errors, 'maxlength="' . TITLE_MAX . '"');
@@ -97,15 +98,18 @@ admin_header($review['couple'] ?? 'Add review', 'reviews', '', $back);
         <textarea id="message" name="message" maxlength="<?= REVIEW_MAX ?>" required<?= invalid_attributes('message', $errors) ?>><?= e($message) ?></textarea>
         <p class="help">No quotation marks needed. 2 to 4 sentences fits best.</p>
     </div>
+    </div>
+    <div class="col">
     <?php
     image_field('photo', 'Photo', $review['image_path'] ?? null, $errors, 'A portrait (tall) photo works best.');
     switch_field('visible', 'Show on website', $visible);
     ?>
+    </div>
     <div class="actions"><button class="btn btn-primary">Save</button></div>
 </form>
 
 <?php if ($review): ?>
-<section class="section danger-zone" aria-labelledby="delete-title">
+<section class="section panel danger-zone" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete this review</h2>
     <p>To take it off your website but keep it here, turn off "Show on website" instead.</p>
     <button type="button" class="btn btn-danger" data-action="delete_review" data-params="<?= e(json_encode(['id' => $id])) ?>"

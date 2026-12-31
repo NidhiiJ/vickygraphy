@@ -69,7 +69,7 @@ function text_problem(string $value, int $max, string $missing, string $tooLong)
 
 /** What is wrong with a gallery name, or null if it will do. */
 function gallery_title_problem(string $title): ?string {
-    return text_problem($title, TITLE_MAX, 'Give the gallery a name.', 'Use a name of ' . TITLE_MAX . ' characters or fewer.');
+    return text_problem($title, TITLE_MAX, 'Give the album a name.', 'Use a name of ' . TITLE_MAX . ' characters or fewer.');
 }
 
 /** Every gallery in Work page order, hidden and empty ones too, with its photo count and cover. */
@@ -184,8 +184,8 @@ function admin_films(): array {
 /** Where a film appears, in the words used on screen. */
 function film_places(array $film): string {
     $places = [];
-    if ($film['featured_position'] !== null) $places[] = 'Featured Films';
-    if ($film['grid_position'] !== null) $places[] = 'Work page';
+    if ($film['featured_position'] !== null) $places[] = 'Featured films';
+    if ($film['grid_position'] !== null) $places[] = 'Work gallery';
     return $places ? implode(', ', $places) : 'Not shown anywhere';
 }
 
@@ -193,12 +193,13 @@ function film_places(array $film): string {
 function admin_work_grid(): array {
     $items = [];
     foreach (admin_galleries() as $g) {
-        $items[] = ['id' => "gallery:{$g['id']}", 'kind' => 'Gallery', 'title' => $g['title'], 'image' => $g['image'],
+        $items[] = ['id' => "gallery:{$g['id']}", 'href' => "/admin/gallery?id={$g['id']}", 'detail' => $g['photos'] . ($g['photos'] == 1 ? ' photo' : ' photos'),
+            'title' => $g['title'], 'image' => $g['image'],
             'visible' => (bool) $g['is_visible'], 'position' => $g['grid_position']];
     }
     foreach (admin_films() as $f) {
         if ($f['grid_position'] === null) continue;
-        $items[] = ['id' => "film:{$f['id']}", 'kind' => 'Film', 'title' => $f['title'], 'image' => $f['cover_path'],
+        $items[] = ['id' => "film:{$f['id']}", 'href' => "/admin/film?id={$f['id']}", 'detail' => 'Film', 'title' => $f['title'], 'image' => $f['cover_path'],
             'visible' => (bool) $f['is_visible'], 'position' => $f['grid_position']];
     }
     usort($items, fn($a, $b) => $a['position'] <=> $b['position']); // stable: galleries first on a tie, as on the site

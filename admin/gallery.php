@@ -1,17 +1,17 @@
 <?php
-// One gallery: /admin/gallery?id=3. Without an id it asks for a name and makes a new one.
+// One album of the Work gallery: /admin/gallery?id=3. Without an id it asks for a name and makes a new one.
 require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/../includes/store.php';
 require_login();
 
 $id = isset($_GET['id']) ? (int) (is_string($_GET['id']) ? $_GET['id'] : 0) : null;
 $gallery = $id === null ? null : find_row('galleries', $id);
-$back = ['/admin/', 'All galleries'];
+$back = ['/admin/', 'Work gallery'];
 
 if ($id !== null && !$gallery) {
     http_response_code(404);
-    admin_header('Gallery not found', 'galleries', '', $back);
-    echo '<p>This gallery has been deleted. Choose another from the list.</p>';
+    admin_header('Album not found', 'work', '', $back);
+    echo '<p>This album has been deleted. Choose another from the list.</p>';
     admin_footer();
     exit;
 }
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect("/admin/gallery?id=$id");
     } else {
         $new = gallery_create($title);
-        flash('Gallery created. Now add its photos.');
+        flash('Album created. Now add its photos.');
         redirect("/admin/gallery?id=$new");
     }
 }
@@ -54,13 +54,13 @@ function name_field(string $value, array $errors, string $help, bool $focus): vo
 }
 
 if (!$gallery) {
-    admin_header('New gallery', 'galleries', '', $back);
+    admin_header('New album', 'work', '', $back);
     ?>
-    <form class="form" method="post" data-busy="Creating…">
+    <form class="form panel narrow" method="post" data-busy="Creating…">
         <?= csrf_field() ?>
         <?php if (isset($errors['form'])): ?><p class="notice is-error" role="alert"><?= e($errors['form']) ?></p><?php endif; ?>
         <?php name_field($title, $errors, 'For example the couple or the place. You add the photos next.', true); ?>
-        <div class="actions"><button class="btn btn-primary">Create gallery</button></div>
+        <div class="actions"><button class="btn btn-primary">Create album</button></div>
     </form>
     <?php
     admin_footer();
@@ -83,7 +83,7 @@ if ($coverId === null && $gallery['cover_path'] !== null) {
 }
 $autoCover = $coverId === null && $gallery['cover_path'] === null;
 
-admin_header($gallery['title'], 'galleries', '', $back);
+admin_header($gallery['title'], 'work', '', $back);
 ?>
 <div class="editor-state" id="state" data-region>
     <?php if (!$gallery['is_visible']): ?>
@@ -95,7 +95,9 @@ admin_header($gallery['title'], 'galleries', '', $back);
     <?php endif; ?>
 </div>
 
-<form class="form" method="post" action="/admin/gallery?id=<?= $id ?>" data-busy="Saving…">
+<div class="split">
+<aside>
+<form class="form panel" method="post" action="/admin/gallery?id=<?= $id ?>" data-busy="Saving…">
     <?= csrf_field() ?>
     <?php if (isset($errors['form'])): ?><p class="notice is-error" role="alert"><?= e($errors['form']) ?></p><?php endif; ?>
     <?php name_field($title, $errors, '', false); ?>
@@ -107,12 +109,24 @@ admin_header($gallery['title'], 'galleries', '', $back);
     <label class="switch">
         <input type="checkbox" role="switch" name="slider" value="1"<?= $inSlider ? ' checked' : '' ?>>
         <span class="switch-track" aria-hidden="true"></span>
-        <span>Show in home page slider<small>The sliding "A preview of our work" pictures.</small></span>
+        <span>Show in Work preview<small>Home page: the sliding "A preview of our work" pictures.</small></span>
     </label>
     <div class="actions"><button class="btn btn-primary">Save</button></div>
 </form>
 
-<section class="section" aria-labelledby="photos-title">
+<section class="panel danger-zone" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete this album</h2>
+    <p>To take it off your website but keep the photos, turn off "Show on website" instead.</p>
+    <div id="delete" data-region>
+        <button type="button" class="btn btn-danger" data-action="delete_gallery" data-params="<?= e(json_encode(['id' => $id])) ?>"
+                data-confirm="<?= e("Delete the album \"{$gallery['title']}\"?") ?>"
+                data-confirm-body="<?= e(($count ? "The album and its $counted are" : 'The album is') . ' removed from your website. This cannot be undone.') ?>"
+                data-confirm-label="Delete album" data-done="Album deleted" data-redirect="/admin/">Delete album</button>
+    </div>
+</section>
+</aside>
+
+<section class="panel" aria-labelledby="photos-title">
     <h2 id="photos-title">Photos</h2>
     <div class="drop" data-upload="upload_photo" data-params="<?= e(json_encode(['gallery_id' => $id])) ?>">
         <p>Drag photos here, or</p>
@@ -126,7 +140,7 @@ admin_header($gallery['title'], 'galleries', '', $back);
             <p>Press "Add photos" and choose as many as you like. JPEG, PNG or WebP, up to 25 MB each.</p>
         </div>
         <?php else: ?>
-        <p class="help sort-help"><?= e($counted) ?>. The cover is the picture shown for this gallery on your website.</p>
+        <p class="help sort-help"><?= e($counted) ?>. The cover is the picture shown for this album on your website.</p>
         <?= sort_help() ?>
         <ul class="sheet<?= $autoCover ? ' auto-cover' : '' ?>" data-sortable="photos">
             <?php foreach ($photos as $i => $photo): ?>
@@ -138,7 +152,7 @@ admin_header($gallery['title'], 'galleries', '', $back);
                     <?php if ($photo['id'] !== $coverId): ?>
                     <button type="button" class="btn" data-action="set_cover" data-params="<?= e(json_encode(['gallery_id' => $id, 'id' => $photo['id']])) ?>" data-done="Cover changed">Use as cover</button>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-danger" data-action="delete_photo" data-params="<?= e(json_encode(['id' => $photo['id']])) ?>" data-confirm="Delete this photo?" data-confirm-body="It is removed from this gallery and your website. This cannot be undone." data-done="Photo deleted">Delete</button>
+                    <button type="button" class="btn btn-danger" data-action="delete_photo" data-params="<?= e(json_encode(['id' => $photo['id']])) ?>" data-confirm="Delete this photo?" data-confirm-body="It is removed from this album and your website. This cannot be undone." data-done="Photo deleted">Delete</button>
                 </div>
             </li>
             <?php endforeach; ?>
@@ -146,16 +160,6 @@ admin_header($gallery['title'], 'galleries', '', $back);
         <?php endif; ?>
     </div>
 </section>
-
-<section class="section danger-zone" aria-labelledby="delete-title">
-    <h2 id="delete-title">Delete this gallery</h2>
-    <p>To take it off your website but keep the photos, turn off "Show on website" instead.</p>
-    <div id="delete" data-region>
-        <button type="button" class="btn btn-danger" data-action="delete_gallery" data-params="<?= e(json_encode(['id' => $id])) ?>"
-                data-confirm="<?= e("Delete the gallery \"{$gallery['title']}\"?") ?>"
-                data-confirm-body="<?= e(($count ? "The gallery and its $counted are" : 'The gallery is') . ' removed from your website. This cannot be undone.') ?>"
-                data-confirm-label="Delete gallery" data-done="Gallery deleted" data-redirect="/admin/">Delete gallery</button>
-    </div>
-</section>
+</div>
 <?php
 admin_footer();

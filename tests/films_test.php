@@ -20,5 +20,5 @@ test('the Work page arrangement lists every gallery and grid film', function () 
     same(["gallery:$g", "film:$f"], array_column(admin_work_grid(), 'id'));
     reorder('work_grid', ["film:$f", "gallery:$g"]);
     same(["film:$f", "gallery:$g"], array_column(admin_work_grid(), 'id'));
-    same(['Work page', 'Featured Films', 'Not shown anywhere'], array_map('film_places', admin_films()));
+    same(['Work gallery', 'Featured films', 'Not shown anywhere'], array_map('film_places', admin_films()));
 });

@@ -5,13 +5,17 @@
  *   require __DIR__ . '/_layout.php';
  *   require_login();
  *   // handle POST (form_ok()), then flash('Saved') and redirect(...)
- *   admin_header('Galleries', 'galleries', '<a class="btn btn-primary" href="/admin/new">New gallery</a>',
- *                ['/admin/', 'All galleries']);   // 3rd: buttons beside the title, 4th: back link
+ *   admin_header('Work gallery', 'work', '<a class="btn btn-primary" href="/admin/gallery">Add album</a>',
+ *                ['/admin/', 'Work gallery']);   // 3rd: buttons beside the title, 4th: back link
  *   ...markup...
  *   admin_footer();
  *
- * $nav is galleries | films | home | reviews | account, or '' for the logged-out screens.
+ * $nav is grid | preview | reviews | featured | work | account, or '' for the logged-out screens.
  * Links and form actions are absolute (/admin/film?id=2). All output goes through e().
+ *
+ * LAYOUT    Content is centred and fills the width. Wrap forms and lists of settings in .panel.
+ *           <div class="split"><aside class="panel">settings</aside><section class="panel">content</section></div>
+ *           puts settings in a side column. <form class="form form-split panel"> takes two .col children.
  *
  * BUTTONS   .btn (outline)  .btn.btn-primary (solid)  .btn.btn-danger (red text). Name the action.
  *
@@ -205,13 +209,19 @@ function admin_header(string $title, string $nav = '', string $actions = '', ?ar
     header('X-Frame-Options: DENY');
     $flash = $_SESSION['flash'] ?? '';
     unset($_SESSION['flash']);
-    $links = [
-        'galleries' => ['/admin/', 'Galleries'],
-        'films' => ['/admin/films', 'Films'],
-        'home' => ['/admin/home', 'Home page'],
-        'reviews' => ['/admin/reviews', 'Reviews'],
-        'account' => ['/admin/account', 'Account'],
+    // Named after the pages of the website and the sections on them
+    $pages = [
+        'Home page' => [
+            'grid' => ['/admin/home', 'Photo grid'],
+            'preview' => ['/admin/preview', 'Work preview'],
+            'reviews' => ['/admin/reviews', 'Reviews'],
+        ],
+        'Work page' => [
+            'featured' => ['/admin/films', 'Featured films'],
+            'work' => ['/admin/', 'Work gallery'],
+        ],
     ];
+    $link = fn(string $key, string $href, string $label) => '<li><a href="' . $href . '"' . ($key === $nav ? ' aria-current="page"' : '') . '>' . $label . '</a></li>';
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -234,11 +244,17 @@ function admin_header(string $title, string $nav = '', string $actions = '', ?ar
     <?php if ($nav !== ''): ?>
     <button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
     <nav id="menu" class="menu" aria-label="Admin">
-        <ul>
-            <?php foreach ($links as $key => [$href, $label]): ?>
-            <li><a href="<?= $href ?>"<?= $key === $nav ? ' aria-current="page"' : '' ?>><?= $label ?></a></li>
+        <div>
+            <?php foreach ($pages as $page => $sections): $id = 'menu-' . strtok(strtolower($page), ' '); ?>
+            <div class="menu-group">
+                <p id="<?= $id ?>"><?= $page ?></p>
+                <ul aria-labelledby="<?= $id ?>">
+                    <?php foreach ($sections as $key => [$href, $label]) echo $link($key, $href, $label); ?>
+                </ul>
+            </div>
             <?php endforeach; ?>
-        </ul>
+            <ul class="menu-group"><?= $link('account', '/admin/account', 'Account') ?></ul>
+        </div>
         <ul class="menu-end">
             <li><a href="/" target="_blank" rel="noopener">View website</a></li>
             <li><form method="post" action="/admin/logout"><?= csrf_field() ?><button>Log out</button></form></li>
@@ -247,11 +263,13 @@ function admin_header(string $title, string $nav = '', string $actions = '', ?ar
     <?php endif; ?>
 </header>
 <main class="page">
-    <?php if ($back): ?><a class="back" href="<?= e($back[0]) ?>"><?= e($back[1]) ?></a><?php endif; ?>
-    <div class="page-head">
-        <h1><?= e($title) ?></h1>
+    <header class="page-head">
+        <div>
+            <?php if ($back): ?><a class="back" href="<?= e($back[0]) ?>"><?= e($back[1]) ?></a><?php endif; ?>
+            <h1><?= e($title) ?></h1>
+        </div>
         <?php if ($actions !== ''): ?><div class="page-actions"><?= $actions ?></div><?php endif; ?>
-    </div>
+    </header>
 <?php
 }
 

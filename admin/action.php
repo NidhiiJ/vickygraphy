@@ -49,7 +49,7 @@ try {
     switch (posted('action')) {
         case 'upload_photo':
             $id = posted_id('gallery_id');
-            if (!find_row('galleries', $id)) reply(404, 'This gallery has been deleted.');
+            if (!find_row('galleries', $id)) reply(404, 'This album has been deleted.');
             photo_upload($id, uploaded_file());
             break;
         case 'delete_photo':

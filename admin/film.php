@@ -6,11 +6,12 @@ require_login();
 
 $id = isset($_GET['id']) ? (int) (is_string($_GET['id']) ? $_GET['id'] : 0) : null;
 $film = $id === null ? null : find_row('films', $id);
-$back = ['/admin/films', 'All films'];
+$back = $film && $film['featured_position'] === null && $film['grid_position'] !== null
+    ? ['/admin/', 'Work gallery'] : ['/admin/films', 'Featured films'];
 
 if ($id !== null && !$film) {
     http_response_code(404);
-    admin_header('Film not found', 'films', '', $back);
+    admin_header('Film not found', 'featured', '', $back);
     echo '<p>This film has been deleted. Choose another from the list.</p>';
     admin_footer();
     exit;
@@ -76,7 +77,7 @@ if (form_too_large()) {
     }
 }
 
-admin_header($film['title'] ?? 'Add film', 'films', '', $back);
+admin_header($film['title'] ?? 'Add film', $back[0] === '/admin/' ? 'work' : 'featured', '', $back);
 ?>
 <?php if ($film): ?>
 <div class="editor-state">
@@ -90,13 +91,21 @@ admin_header($film['title'] ?? 'Add film', 'films', '', $back);
 </div>
 <?php endif; ?>
 
-<form class="form" method="post" action="/admin/film<?= $film ? "?id=$id" : '' ?>" enctype="multipart/form-data" data-busy="Saving…">
+<form class="form form-split panel" method="post" action="/admin/film<?= $film ? "?id=$id" : '' ?>" enctype="multipart/form-data" data-busy="Saving…">
     <?= csrf_field() ?>
     <?php if (isset($errors['form'])): ?><p class="notice is-error" role="alert"><?= e($errors['form']) ?></p><?php endif; ?>
+    <div class="col">
     <?php
     text_field('title', 'Name', $title, $errors, 'maxlength="' . TITLE_MAX . '"');
     text_field('video_url', 'Video link', $link, $errors, 'maxlength="' . VIDEO_LINK_MAX . '" inputmode="url" autocapitalize="none" spellcheck="false"',
         "Paste the sharing link from Google Drive, YouTube or Vimeo. For Drive, set sharing to 'Anyone with the link'.");
+    switch_field('in_featured', 'Show in Featured films', $inFeatured, 'The large films at the top of your Work page.');
+    switch_field('in_grid', 'Show in Work gallery', $inGrid, 'The grid of albums and videos below them.');
+    switch_field('visible', 'Show on website', $visible, 'Turn off to hide the film without deleting it.');
+    ?>
+    </div>
+    <div class="col">
+    <?php
     image_field('cover', 'Cover image', $film['cover_path'] ?? null, $errors, 'The picture people see before they press play.');
 
     field_open('clip', 'Short preview clip (optional, MP4 up to 15 MB)', $errors);
@@ -105,19 +114,17 @@ admin_header($film['title'] ?? 'Add film', 'films', '', $back);
     <video class="preview" src="/<?= e($film['clip_path']) ?>" controls muted preload="metadata"></video>
     <?php endif; ?>
     <input id="clip" type="file" name="clip" accept="video/mp4" data-max-mb="15" data-too-large="This clip is over 15 MB. Export a shorter or smaller copy and choose it again."<?= invalid_attributes('clip', $errors) ?>>
-    <p class="help">It plays silently in Featured Films. Without one, the cover image shows there.</p>
+    <p class="help">It plays silently in Featured films. Without one, the cover image shows there.</p>
     </div>
     <?php
     if (!empty($film['clip_path'])) switch_field('remove_clip', 'Remove this clip', $removeClip);
-    switch_field('in_featured', 'Show in Featured Films', $inFeatured, 'The large films at the top of your Work page.');
-    switch_field('in_grid', 'Show in Work Gallery', $inGrid, 'The grid of photos and videos below them.');
-    switch_field('visible', 'Show on website', $visible, 'Turn off to hide the film without deleting it.');
     ?>
+    </div>
     <div class="actions"><button class="btn btn-primary">Save</button></div>
 </form>
 
 <?php if ($film): ?>
-<section class="section danger-zone" aria-labelledby="delete-title">
+<section class="section panel danger-zone" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete this film</h2>
     <p>To take it off your website but keep it here, turn off "Show on website" instead.</p>
     <button type="button" class="btn btn-danger" data-action="delete_film" data-params="<?= e(json_encode(['id' => $id])) ?>"

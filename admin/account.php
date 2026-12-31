@@ -27,9 +27,9 @@ $fields = [
 
 admin_header('Account', 'account');
 ?>
-<p class="lead">You are logged in as <strong><?= e($user['username']) ?></strong>.</p>
-<h2>Change password</h2>
-<form class="form" method="post" data-busy="Saving…">
+<form class="form panel narrow" method="post" data-busy="Saving…">
+    <h2>Change password</h2>
+    <p class="lead">You are logged in as <strong><?= e($user['username']) ?></strong>.</p>
     <?= csrf_field() ?>
     <?php if (isset($errors['form'])): ?><p class="notice is-error" role="alert"><?= e($errors['form']) ?></p><?php endif; ?>
     <input type="text" name="username" value="<?= e($user['username']) ?>" autocomplete="username" hidden readonly>
