@@ -1,1 +1,11 @@
 Options -Indexes
+
+# Admin pages and replies are never kept by the browser. This overrides the rules for the public site.
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store"
+  </FilesMatch>
+</IfModule>

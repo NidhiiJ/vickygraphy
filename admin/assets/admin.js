@@ -25,10 +25,7 @@
         const body = new FormData();
         body.append('action', action);
         body.append('csrf', csrf);
-        for (const [key, value] of Object.entries(data || {})) {
-            if (Array.isArray(value)) value.forEach((v) => body.append(key + '[]', v));
-            else body.append(key, value);
-        }
+        for (const [key, value] of Object.entries(data || {})) body.append(key, value);
         return body;
     }
     let loggedOut = false;
@@ -83,7 +80,7 @@
     let saving = Promise.resolve(); // one save at a time, so quick clicks arrive in order
     function saveOrder(list) {
         markEnds(list);
-        const data = { list: list.dataset.sortable, ids: itemsOf(list).map((el) => el.dataset.id) };
+        const data = { list: list.dataset.sortable, ids: itemsOf(list).map((el) => el.dataset.id).join(',') };
         saving = saving
             .then(() => post('reorder', data))
             .then(() => say('Order saved'))

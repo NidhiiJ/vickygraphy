@@ -59,9 +59,10 @@ try {
             gallery_set_cover(posted_id('gallery_id'), posted_id('id'));
             break;
         case 'reorder':
-            $ids = $_POST['ids'] ?? [];
-            if (!is_array($ids)) reply(400, 'Something was missing. Reload the page and try again.');
-            reorder(posted('list'), array_filter($ids, 'is_string'));
+            // One comma-joined field: max_input_vars would cut a list of over 1000 short
+            $ids = posted('ids');
+            if ($ids === '') reply(400, 'Something was missing. Reload the page and try again.');
+            reorder(posted('list'), explode(',', $ids));
             break;
         case 'delete_gallery':
             gallery_delete(posted_id('id'));

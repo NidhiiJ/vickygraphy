@@ -68,7 +68,7 @@
  * ORDERING  data-sortable="<list>" (photos | work_grid | featured | slider | home | reviews) makes the
  *           picture of each item (.frame img, .row-thumb) its drag handle, and runs the data-move="-1|1"
  *           buttons. On touch a press-and-hold starts the drag, so phones can still scroll. Both post
- *           `reorder` with list and the data-id of every item, then say "Order saved".
+ *           `reorder` with list and ids (the data-id of every item, comma-joined), then say "Order saved".
  *
  * ACTIONS   data-action + data-params posts to action.php. With data-confirm (the question, naming what
  *           goes) a dialog opens first; optional data-confirm-body (what happens) and data-confirm-label
@@ -88,7 +88,7 @@
  * STATUS    flash('Saved') before a redirect; admin.say(message, isError) from JavaScript.
  *
  * CONTRACT with action.php (admin.post(action, data) in admin.js):
- *   POST multipart to /admin/action.php with action, csrf and each data key; arrays arrive as ids[].
+ *   POST multipart to /admin/action.php with action, csrf and each data key, all plain text fields.
  *   Reply JSON {"ok":true} or {"ok":false,"error":"A sentence the studio owner understands."}.
  *   401 sends the browser to the login screen. Use a 4xx status with the same JSON for refusals.
  *   action.php: require this file, require_login(), then check_csrf($_POST['csrf'] ?? null).

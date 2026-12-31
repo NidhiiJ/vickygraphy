@@ -1,8 +1,8 @@
 <?php
 $root = dirname(__DIR__);
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-$blocked = preg_match('#^/(includes|tests|docs)(/|$)#i', $path)
-    || preg_match('#/(config(\.example)?\.php[^/]*|config\.php~|[^/]*\.(md|sql|bak|old|swp))$#i', $path)
+$blocked = preg_match('#^/(includes|tests|docs|components|website-data)(/|$)#i', $path)
+    || preg_match('#/(error_log|config(\.example)?\.php[^/]*|config\.php~|[^/]*\.(md|sql|bak|old|swp))$#i', $path)
     || preg_match('#/\.(?!well-known/)#i', $path)
     || (preg_match('#^/uploads(/|$)#i', $path) && !preg_match('#/[A-Za-z0-9_-]+\.(jpe?g|png|webp|mp4)$#iD', $path));
 if ($blocked) { http_response_code(403); exit('Forbidden'); }
