@@ -5,14 +5,16 @@ require_once __DIR__ . '/../includes/store.php';
 require_login();
 
 $slides = admin_slider();
+$others = array_filter(admin_galleries(), fn($g) => $g['slider_position'] === null);
 
 admin_header('Work preview', 'preview', '<a class="btn" href="/" target="_blank" rel="noopener">View on website</a>');
 ?>
-<p class="lead">Home page: the sliding "A preview of our work" pictures. To add an album, <a href="/admin/">open it</a> and turn on "Show in Work preview".</p>
+<p class="lead">Home page: the sliding "A preview of our work" pictures. Each one is an album from your Work gallery and opens that album when clicked.</p>
+<div id="preview" data-region>
 <?php if (!$slides): ?>
 <div class="empty">
     <h2>No albums in the Work preview</h2>
-    <p>Open an album, turn on "Show in Work preview" and press "Save".</p>
+    <p>Choose an album below and press "Add to preview".</p>
 </div>
 <?php else: ?>
 <?= sort_help('album') ?>
@@ -34,10 +36,45 @@ admin_header('Work preview', 'preview', '<a class="btn" href="/" target="_blank"
             <p><span class="state">On website</span></p>
             <?php endif; ?>
         </div>
-        <div class="controls"><?= sort_controls(true) ?></div>
+        <div class="controls">
+            <?= sort_controls(true) ?>
+            <button type="button" class="btn btn-danger" data-action="remove_slide" data-params="<?= e(json_encode(['id' => $slide['id']])) ?>" data-done="Removed from preview">Remove</button>
+        </div>
     </li>
     <?php endforeach; ?>
 </ul>
 <?php endif; ?>
+
+<section class="section" aria-labelledby="add-title">
+    <h2 id="add-title">Add to the preview</h2>
+    <?php if (!$others): ?>
+    <p class="lead">All your albums are in the preview. To show something new, <a href="/admin/gallery">add an album</a> first.</p>
+    <?php else: ?>
+    <p class="lead">Albums not in the preview yet. To show something new, <a href="/admin/gallery">add an album</a> first.</p>
+    <ul class="sheet">
+        <?php foreach ($others as $album): ?>
+        <li class="frame<?= $album['is_visible'] ? '' : ' is-hidden' ?>">
+            <?php if ($album['image'] !== null): ?>
+            <img src="/<?= e($album['image']) ?>" alt="" loading="lazy">
+            <?php else: ?>
+            <span class="cover-empty">No photos yet</span>
+            <?php endif; ?>
+            <p class="caption">
+                <strong><?= e($album['title']) ?></strong>
+                <?php if (!$album['is_visible']): ?><span class="state is-hidden">Hidden</span><?php endif; ?>
+            </p>
+            <div class="controls">
+                <?php if ($album['photos']): ?>
+                <button type="button" class="btn" data-action="add_slide" data-params="<?= e(json_encode(['id' => $album['id']])) ?>" data-done="Added to preview">Add to preview</button>
+                <?php else: ?>
+                <a class="btn" href="/admin/gallery?id=<?= (int) $album['id'] ?>">Add photos first</a>
+                <?php endif; ?>
+            </div>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+</section>
+</div>
 <?php
 admin_footer();

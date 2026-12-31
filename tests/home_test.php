@@ -24,3 +24,15 @@ test('the slider list is in slider order, with its own slide picture when it has
     db()->exec("UPDATE galleries SET slider_image='assets/slide.jpg' WHERE id=$a");
     same('assets/slide.jpg', admin_slider()[1]['slide']);
 });
+
+test('albums are added to the end of the preview and removed from it', function () {
+    fresh_db();
+    $a = gallery_create('A'); $b = gallery_create('B');
+    gallery_set_slider($b, true);
+    gallery_set_slider($a, true);
+    gallery_set_slider($b, true); // adding twice keeps its place
+    same([$b, $a], array_column(admin_slider(), 'id'));
+    gallery_set_slider($b, false);
+    same([$a], array_column(admin_slider(), 'id'));
+    ok(find_row('galleries', $b) !== null, 'the album itself stays');
+});

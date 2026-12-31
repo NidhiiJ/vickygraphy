@@ -67,6 +67,12 @@ try {
         case 'delete_gallery':
             gallery_delete(posted_id('id'));
             break;
+        case 'add_slide':
+        case 'remove_slide':
+            $id = posted_id('id');
+            if (!find_row('galleries', $id)) reply(404, 'This album has been deleted.');
+            gallery_set_slider($id, posted('action') === 'add_slide');
+            break;
         case 'delete_film':
             film_delete(posted_id('id'));
             break;

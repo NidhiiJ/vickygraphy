@@ -122,6 +122,12 @@ function gallery_update(int $id, string $title, bool $visible, bool $inSlider): 
     });
 }
 
+/** Adds an album to the end of the home page's Work preview, or takes it out. */
+function gallery_set_slider(int $id, bool $in): void {
+    $gallery = find_row('galleries', $id);
+    if ($gallery) gallery_update($id, $gallery['title'], (bool) $gallery['is_visible'], $in);
+}
+
 function gallery_delete(int $id): void {
     $photos = run_sql('SELECT path, thumb_path FROM photos WHERE gallery_id = ?', [$id])->fetchAll();
     run_sql('DELETE FROM galleries WHERE id = ?', [$id]); // photo rows go with it
