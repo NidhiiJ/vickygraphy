@@ -1,25 +1,22 @@
 <?php
 require __DIR__ . '/bootstrap.php';
 
-$projects = require BASE_PATH . '/website-data/work-data.php';
-
 $slug = $_GET['project'] ?? null;
+$project = is_string($slug) ? public_gallery($slug) : null;
 
 // Validation
-if (!$slug || !isset($projects[$slug])) {
+if (!$project) {
     http_response_code(404);
     echo "Project not found";
     exit;
 }
-
-$project = $projects[$slug];
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 
 		<!-- Title -->
-		<title><?= htmlspecialchars($project['title']) ?> | Project</title>
+		<title><?= e($project['title']) ?> | Project</title>
 
 		<!-- Meta -->
 		<meta charset="utf-8">
@@ -79,7 +76,7 @@ require BASE_PATH . '/components/header.php';
         <div class="tt-section">
             <div class="tt-heading tt-heading-xlg tt-heading-center margin-bottom-40">
                 <h2 class="tt-heading-title tt-text-reveal">
-                    <?= $project['title']; ?>
+                    <?= e($project['title']) ?>
                 </h2>
             </div>
 
@@ -92,14 +89,14 @@ require BASE_PATH . '/components/header.php';
                         <div class="tt-grid-item isotope-item">
                             <div class="ttgr-item-inner">
                                 <div class="portfolio-grid-item">
-                                    <a href="<?= $image; ?>"
+                                    <a href="<?= e($image['full']) ?>"
                                     class="pgi-image-wrap"
-                                    data-fancybox="<?= $project['gallery_key']; ?>">
+                                    data-fancybox="gallery-<?= e($project['slug']) ?>">
 
                                         <div class="pgi-image-holder">
                                             <div class="pgi-image-inner tt-anim-zoomin">
                                                 <figure class="pgi-image ttgr-height">
-                                                    <img src="<?= $image; ?>" loading="lazy" alt="work image">
+                                                    <img src="<?= e($image['thumb']) ?>" loading="lazy" alt="work image">
                                                 </figure>
                                             </div>
                                         </div>

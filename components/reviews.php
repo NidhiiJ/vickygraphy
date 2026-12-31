@@ -1,5 +1,6 @@
 <?php
-$reviews = require BASE_PATH . '/website-data/review-data.php';
+$reviews = visible_reviews();
+if (!$reviews) return; // no visible reviews: leave the whole section out
 ?>
 <!-- REVIEWS START -->
 <section class="reviews-section" aria-label="Reviews from our couples">
@@ -13,7 +14,7 @@ $reviews = require BASE_PATH . '/website-data/review-data.php';
 			<?php foreach ($reviews as $review): ?>
 			<figure class="review">
 				<div class="review-image">
-					<img src="<?= htmlspecialchars($review['image']) ?>" loading="lazy" alt="<?= htmlspecialchars($review['couple']) ?>">
+					<img src="<?= e($review['image']) ?>" loading="lazy" alt="<?= e($review['couple']) ?>">
 				</div>
 				<div class="review-body">
 					<div class="review-stars" role="img" aria-label="Rated <?= (int) $review['rating'] ?> out of 5">
@@ -21,10 +22,10 @@ $reviews = require BASE_PATH . '/website-data/review-data.php';
 						<i class="<?= $star <= $review['rating'] ? 'fa-solid' : 'fa-regular' ?> fa-star" aria-hidden="true"></i>
 						<?php endfor; ?>
 					</div>
-					<blockquote class="review-message">&ldquo;<?= htmlspecialchars($review['message']) ?>&rdquo;</blockquote>
+					<blockquote class="review-message">&ldquo;<?= e($review['message']) ?>&rdquo;</blockquote>
 					<figcaption class="review-author">
-						<span class="review-couple"><?= htmlspecialchars($review['couple']) ?></span>
-						<span class="review-location"><?= htmlspecialchars($review['location']) ?></span>
+						<span class="review-couple"><?= e($review['couple']) ?></span>
+						<span class="review-location"><?= e($review['location']) ?></span>
 					</figcaption>
 				</div>
 			</figure>

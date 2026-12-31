@@ -227,7 +227,11 @@
 									-->
 									<div class="tt-grid-items-wrap ttgr-fixed-columns">
 
+										<?php $homePhotos = home_photos(); ?>
+										<?php for ($column = 0; $column < 3; $column++): // photos fill the columns left to right ?>
 										<div class="ttgr-fixed-col">
+											<?php foreach ($homePhotos as $i => $photo): ?>
+											<?php if ($i % 3 !== $column) continue; ?>
 											<div class="tt-grid-item">
 												<div class="ttgr-item-inner">
 													<div class="portfolio-grid-item">
@@ -235,7 +239,7 @@
 															<div class="pgi-image-holder">
 																<div class="pgi-image-inner tt-anim-zoomin">
 																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img1.webp" loading="lazy" alt="image">
+																		<img src="<?= e($photo) ?>" loading="lazy" alt="image">
 																	</figure>
 																</div>
 															</div>
@@ -243,144 +247,10 @@
 													</div>
 												</div>
 											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder ">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img4.jpg" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item pgi-image-is-light">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img8.jpg" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
+											<?php endforeach; ?>
 										</div>
-										<!-- End column 1 -->
-
-										<div class="ttgr-fixed-col">
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item pgi-image-is-light">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img2.jpg" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img7.webp" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img9.jpg" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-										</div>
-										<!-- End column 2 -->
-
-										<div class="ttgr-fixed-col">
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img10.webp" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img5.webp" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-											<div class="tt-grid-item">
-												<div class="ttgr-item-inner">
-													<div class="portfolio-grid-item">
-														<a href="" class="pgi-image-wrap disable-link" data-cursor="View<br>Project">
-															<div class="pgi-image-holder">
-																<div class="pgi-image-inner tt-anim-zoomin">
-																	<figure class="pgi-image ttgr-height">
-																		<img src="assets/img/landing-gallery/img6.webp" loading="lazy" alt="image">
-																	</figure>
-																</div>
-															</div>
-														</a>
-													</div>
-												</div>
-											</div>
-
-										</div>
-										<!-- End column 3 -->
-
+										<!-- End column <?= $column + 1 ?> -->
+										<?php endfor; ?>
 									</div>
 									<!-- End tt-Grid items wrap  -->
 
@@ -663,49 +533,16 @@
 
 						<div class="swiper landingSwiper work-swiper">
 							<div class="swiper-wrapper">
-								<div class="swiper-slide work-slide">
-									<a href="/work-single.php?project=pune" data-cursor="View">
+								<?php foreach (home_slider() as $i => $slide): ?>
+								<div class="swiper-slide work-slide<?= $i % 2 ? ' small-slide' : '' ?>">
+									<a href="/work-single.php?project=<?= e($slide['slug']) ?>" data-cursor="View">
 										<span class="work-slide-image">
-											<img src="assets/img/work/images_sorted/pune/pune11.jpg" alt="">
+											<img src="<?= e($slide['image']) ?>" alt="">
 										</span>
-										<span class="work-slide-title">Pune</span>
+										<span class="work-slide-title"><?= e($slide['title']) ?></span>
 									</a>
 								</div>
-								<div class="swiper-slide work-slide small-slide">
-									<a href="/work-single.php?project=silvassa" data-cursor="View">
-										<span class="work-slide-image">
-											<img src="assets/img/work/images_sorted/silvassa/silvassa74.jpg" alt="">
-										</span>
-										<span class="work-slide-title">Silvassa</span>
-									</a>
-								</div>
-								<div class="swiper-slide work-slide">
-									<a href="/work-single.php?project=sahara-star" data-cursor="View">
-										<span class="work-slide-image">
-											<img src="assets/img/work/images_sorted/sahara-star/15.jpg" alt="">
-										</span>
-										<span class="work-slide-title">Sahara Star</span>
-									</a>
-								</div>
-								<div class="swiper-slide work-slide small-slide">
-									<a href="/work-single.php?project=vapi" data-cursor="View">
-										<span class="work-slide-image">
-											<img src="assets/img/work/images_sorted/vapi/new4.jpg" alt="">
-										</span>
-										<span class="work-slide-title">Vapi</span>
-									</a>
-								</div>
-								
-								<div class="swiper-slide work-slide">
-									<a href="/work-single.php?project=jawai" data-cursor="View">
-										<span class="work-slide-image">
-											<img src="assets/img/work/images_sorted/jawai/RAJ06787 copy.jpg" alt="">
-										</span>
-										<span class="work-slide-title">Jawai</span>
-									</a>
-								</div>
-								
-								
+								<?php endforeach; ?>
 							</div>
 
 							<div class="swiper-button-next"></div>

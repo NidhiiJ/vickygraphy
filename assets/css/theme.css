@@ -8036,6 +8036,7 @@ body:not(.is-mobile)
   background-color: #111;
 }
 .tt-stp-item-image img,
+.tt-stp-item-video img,
 .tt-stp-item-video video {
   position: absolute;
   top: 0;
