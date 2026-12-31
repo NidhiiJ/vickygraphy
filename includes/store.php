@@ -1,0 +1,224 @@
+<?php
+// Admin writes. Positions start at 1 and new items go to the end of their list.
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/images.php';
+
+function run_sql(string $sql, array $params = []): PDOStatement {
+    $query = db()->prepare($sql);
+    $query->execute($params);
+    return $query;
+}
+
+/** Runs $fn in a transaction, or inside the one already open. */
+function transactional(callable $fn): mixed {
+    if (db()->inTransaction()) return $fn();
+    db()->beginTransaction();
+    try {
+        $result = $fn();
+        db()->commit();
+        return $result;
+    } catch (Throwable $ex) {
+        db()->rollBack();
+        throw $ex;
+    }
+}
+
+function next_position(string $table, string $column, string $where = '1', array $params = []): int {
+    return 1 + (int) run_sql("SELECT MAX($column) FROM $table WHERE $where", $params)->fetchColumn();
+}
+
+/** Galleries and films share the Work grid numbering. */
+function next_grid_position(): int {
+    return max(next_position('galleries', 'grid_position'), next_position('films', 'grid_position'));
+}
+
+function insert_row(string $table, array $values): int {
+    $columns = implode(', ', array_keys($values));
+    $marks = implode(', ', array_fill(0, count($values), '?'));
+    run_sql("INSERT INTO $table ($columns) VALUES ($marks)", array_values($values));
+    return (int) db()->lastInsertId();
+}
+
+function update_row(string $table, int $id, array $values): void {
+    $set = implode(', ', array_map(fn($column) => "$column = ?", array_keys($values)));
+    run_sql("UPDATE $table SET $set WHERE id = ?", [...array_values($values), $id]);
+}
+
+function find_row(string $table, int $id): ?array {
+    return run_sql("SELECT * FROM $table WHERE id = ?", [$id])->fetch() ?: null;
+}
+
+function slugify(string $title, array $taken): string {
+    $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($title)), '-');
+    $base = rtrim(substr($base, 0, 100), '-') ?: 'gallery';
+    $slug = $base;
+    for ($n = 2; in_array($slug, $taken, true); $n++) $slug = "$base-$n";
+    return $slug;
+}
+
+// Galleries and photos
+
+function gallery_create(string $title): int {
+    return transactional(fn() => insert_row('galleries', [
+        'slug' => slugify($title, run_sql('SELECT slug FROM galleries')->fetchAll(PDO::FETCH_COLUMN)),
+        'title' => $title,
+        'grid_position' => next_grid_position(),
+    ]));
+}
+
+/** The slug stays as it was, so existing links keep working. */
+function gallery_update(int $id, string $title, bool $visible, bool $inSlider): void {
+    transactional(function () use ($id, $title, $visible, $inSlider) {
+        $gallery = find_row('galleries', $id);
+        if (!$gallery) return;
+        update_row('galleries', $id, [
+            'title' => $title,
+            'is_visible' => (int) $visible,
+            'slider_position' => $inSlider ? ($gallery['slider_position'] ?? next_position('galleries', 'slider_position')) : null,
+        ]);
+    });
+}
+
+function gallery_delete(int $id): void {
+    $photos = run_sql('SELECT path, thumb_path FROM photos WHERE gallery_id = ?', [$id])->fetchAll();
+    run_sql('DELETE FROM galleries WHERE id = ?', [$id]); // photo rows go with it
+    foreach ($photos as $photo) {
+        delete_upload($photo['path']);
+        delete_upload($photo['thumb_path']);
+    }
+}
+
+function gallery_set_cover(int $galleryId, int $photoId): void {
+    if (!run_sql('SELECT 1 FROM photos WHERE id = ? AND gallery_id = ?', [$photoId, $galleryId])->fetchColumn()) {
+        throw new InvalidArgumentException('That photo is not in this gallery');
+    }
+    update_row('galleries', $galleryId, ['cover_photo_id' => $photoId, 'cover_path' => null, 'slider_image' => null]);
+}
+
+function photo_add(int $galleryId, string $path, string $thumb): int {
+    return insert_row('photos', [
+        'gallery_id' => $galleryId,
+        'path' => $path,
+        'thumb_path' => $thumb,
+        'position' => next_position('photos', 'position', 'gallery_id = ?', [$galleryId]),
+    ]);
+}
+
+function photo_delete(int $id): void {
+    $photo = find_row('photos', $id);
+    if (!$photo) return;
+    transactional(function () use ($id) {
+        run_sql('UPDATE galleries SET cover_photo_id = NULL WHERE cover_photo_id = ?', [$id]);
+        run_sql('DELETE FROM photos WHERE id = ?', [$id]);
+    });
+    delete_upload($photo['path']);
+    delete_upload($photo['thumb_path']);
+}
+
+// Films
+
+function film_save(?int $id, array $f): int {
+    $old = null;
+    $id = transactional(function () use ($id, $f, &$old) {
+        if ($id !== null && !($old = find_row('films', $id))) throw new RuntimeException('That film no longer exists');
+        $grid = $old['grid_position'] ?? null;
+        $featured = $old['featured_position'] ?? null;
+        $values = [
+            'title' => $f['title'],
+            'video_url' => $f['video_url'],
+            'cover_path' => $f['cover_path'],
+            'clip_path' => $f['clip_path'],
+            'is_visible' => (int) $f['is_visible'],
+            'grid_position' => $f['in_grid'] ? ($grid ?? next_grid_position()) : null,
+            'featured_position' => $f['in_featured'] ? ($featured ?? next_position('films', 'featured_position')) : null,
+        ];
+        if ($id === null) return insert_row('films', $values);
+        update_row('films', $id, $values);
+        return $id;
+    });
+    // Files are removed only once the new row is saved
+    foreach ([$old['cover_path'] ?? null, $old['clip_path'] ?? null] as $path) {
+        if ($path !== $f['cover_path'] && $path !== $f['clip_path']) delete_upload($path);
+    }
+    return $id;
+}
+
+function film_delete(int $id): void {
+    $film = find_row('films', $id);
+    if (!$film) return;
+    run_sql('DELETE FROM films WHERE id = ?', [$id]);
+    delete_upload($film['cover_path']);
+    delete_upload($film['clip_path']);
+}
+
+// Home page photos
+
+function home_photo_add(string $path): int {
+    return insert_row('home_photos', ['path' => $path, 'position' => next_position('home_photos', 'position')]);
+}
+
+function home_photo_delete(int $id): void {
+    $photo = find_row('home_photos', $id);
+    if (!$photo) return;
+    run_sql('DELETE FROM home_photos WHERE id = ?', [$id]);
+    delete_upload($photo['path']);
+}
+
+// Reviews
+
+function review_save(?int $id, array $r): int {
+    $values = [
+        'couple' => $r['couple'],
+        'location' => $r['location'],
+        'rating' => (int) $r['rating'],
+        'message' => $r['message'],
+        'image_path' => $r['image_path'],
+        'is_visible' => (int) $r['is_visible'],
+    ];
+    if ($id === null) return insert_row('reviews', $values + ['position' => next_position('reviews', 'position')]);
+    $old = find_row('reviews', $id);
+    if (!$old) throw new RuntimeException('That review no longer exists');
+    update_row('reviews', $id, $values);
+    if ($old['image_path'] !== $r['image_path']) delete_upload($old['image_path']);
+    return $id;
+}
+
+function review_delete(int $id): void {
+    $review = find_row('reviews', $id);
+    if (!$review) return;
+    run_sql('DELETE FROM reviews WHERE id = ?', [$id]);
+    delete_upload($review['image_path']);
+}
+
+// Ordering
+
+/** Numbers the given ids 1..n. Ids that are not in the list are ignored. */
+function reorder(string $list, array $ids): void {
+    // [table, position column, which rows belong to the list]
+    $lists = [
+        'photos' => ['photos', 'position', '1'],
+        'featured' => ['films', 'featured_position', 'featured_position IS NOT NULL'],
+        'slider' => ['galleries', 'slider_position', 'slider_position IS NOT NULL'],
+        'home' => ['home_photos', 'position', '1'],
+        'reviews' => ['reviews', 'position', '1'],
+    ];
+    // The Work grid spans two tables, so its ids look like "gallery:3" or "film:2"
+    $grid = [
+        'gallery' => ['galleries', 'grid_position', '1'],
+        'film' => ['films', 'grid_position', 'grid_position IS NOT NULL'],
+    ];
+    if ($list !== 'work_grid' && !isset($lists[$list])) throw new InvalidArgumentException('Unknown list');
+
+    transactional(function () use ($list, $ids, $lists, $grid) {
+        foreach (array_values($ids) as $i => $id) {
+            if ($list === 'work_grid') {
+                if (!preg_match('/^(gallery|film):(\d+)$/D', (string) $id, $m)) continue;
+                [$table, $column, $where] = $grid[$m[1]];
+                $id = $m[2];
+            } else {
+                [$table, $column, $where] = $lists[$list];
+            }
+            run_sql("UPDATE $table SET $column = ? WHERE id = ? AND $where", [$i + 1, (int) $id]);
+        }
+    });
+}
