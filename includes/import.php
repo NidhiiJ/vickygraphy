@@ -2,17 +2,20 @@
 // One-time import of the content that used to be written into the pages. Delete after the live import.
 require_once __DIR__ . '/store.php';
 
+function has_content(): bool {
+    foreach (['galleries', 'films', 'home_photos', 'reviews'] as $table) {
+        if (run_sql("SELECT COUNT(*) FROM $table")->fetchColumn() > 0) return true;
+    }
+    return false;
+}
+
 function run_import(): void {
     $work = require ROOT . '/website-data/work-data.php';
     $reviews = require ROOT . '/website-data/review-data.php';
     $seed = require __DIR__ . '/seed-data.php';
 
     transactional(function () use ($work, $reviews, $seed) {
-        foreach (['galleries', 'films', 'home_photos', 'reviews'] as $table) {
-            if (run_sql("SELECT COUNT(*) FROM $table")->fetchColumn() > 0) {
-                throw new RuntimeException('The content has already been imported.');
-            }
-        }
+        if (has_content()) throw new RuntimeException('The content has already been imported.');
         $filmIds = import_grid($seed['grid'], $work);
         import_featured($seed['featured'], $filmIds);
         import_hidden($work, $seed);

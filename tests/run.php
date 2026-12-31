@@ -22,6 +22,28 @@ function fresh_db(): void {
     create_schema();
 }
 
+/** Runs the site on a spare port with the given config while $fn($baseUrl) runs. */
+function with_site(string $config, callable $fn): mixed {
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    $port = (int) substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
+    fclose($socket);
+    $log = tempnam(sys_get_temp_dir(), 'vg');
+    $server = proc_open(
+        [PHP_BINARY, '-d', 'extension=gd', '-S', "127.0.0.1:$port", 'tests/router.php'],
+        [1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
+        $pipes, ROOT, ['VG_CONFIG' => $config] + getenv()
+    );
+    try {
+        for ($i = 0; $i < 100 && !($up = @fsockopen('127.0.0.1', $port)); $i++) usleep(50000);
+        if (!$up) throw new Exception('test server did not start');
+        fclose($up);
+        return $fn("http://127.0.0.1:$port");
+    } finally {
+        proc_terminate($server);
+        proc_close($server);
+    }
+}
+
 foreach (glob(__DIR__ . '/*_test.php') as $file) require $file;
 
 $failed = 0;

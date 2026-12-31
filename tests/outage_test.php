@@ -9,27 +9,12 @@ function broken_config(): string {
     return $file;
 }
 
-/** Runs the site on a spare port with the given config and returns [status, headers, body] for $path. */
+/** Returns [status, headers, body] for one request to the site running on the given config. */
 function fetch_page(string $path, string $config): array {
-    $socket = stream_socket_server('tcp://127.0.0.1:0');
-    $port = (int) substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
-    fclose($socket);
-    $server = proc_open(
-        [PHP_BINARY, '-d', 'extension=gd', '-S', "127.0.0.1:$port", 'tests/router.php'],
-        [1 => ['file', $out = tempnam(sys_get_temp_dir(), 'vg'), 'w'], 2 => ['file', $out, 'a']],
-        $pipes, ROOT, ['VG_CONFIG' => $config] + getenv()
-    );
-    try {
-        for ($i = 0; $i < 100 && !($up = @fsockopen('127.0.0.1', $port)); $i++) usleep(50000);
-        if (!$up) throw new Exception('test server did not start');
-        fclose($up);
-        $body = file_get_contents("http://127.0.0.1:$port$path", false, stream_context_create(['http' => ['ignore_errors' => true]]));
-        $headers = $http_response_header;
-        return [(int) explode(' ', $headers[0])[1], implode("\n", $headers), (string) $body];
-    } finally {
-        proc_terminate($server);
-        proc_close($server);
-    }
+    return with_site($config, function (string $base) use ($path) {
+        $body = file_get_contents($base . $path, false, stream_context_create(['http' => ['ignore_errors' => true, 'follow_location' => 0]]));
+        return [(int) explode(' ', $http_response_header[0])[1], implode("\n", $http_response_header), (string) $body];
+    });
 }
 
 test('a gallery page says "try later", not "not found", while the database is down', function () {

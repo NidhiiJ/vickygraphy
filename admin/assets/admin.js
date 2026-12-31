@@ -1,0 +1,272 @@
+// Shared admin behaviour. The markup it expects is documented at the top of admin/_layout.php.
+(function () {
+    'use strict';
+
+    const csrf = document.querySelector('meta[name="csrf"]').content;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const OFFLINE = 'Could not reach the website. Check your internet connection and try again.';
+    const BAD_REPLY = 'The website sent an unexpected reply. Reload the page and try again.';
+
+    // Status bar: successes fade after a few seconds, errors stay until dismissed
+    const status = document.querySelector('.status');
+    let statusTimer;
+    function say(message, isError) {
+        clearTimeout(statusTimer);
+        status.hidden = false;
+        status.classList.toggle('is-error', !!isError);
+        status.querySelector('button').hidden = !isError;
+        status.querySelector('p').textContent = message;
+        if (!isError) statusTimer = setTimeout(() => { status.hidden = true; }, 4000);
+    }
+    status.querySelector('button').addEventListener('click', () => { status.hidden = true; });
+
+    // Talking to action.php
+    function form(action, data) {
+        const body = new FormData();
+        body.append('action', action);
+        body.append('csrf', csrf);
+        for (const [key, value] of Object.entries(data || {})) {
+            if (Array.isArray(value)) value.forEach((v) => body.append(key + '[]', v));
+            else body.append(key, value);
+        }
+        return body;
+    }
+    function readReply(code, text) {
+        if (code === 401) {
+            location.href = '/admin/login';
+            throw new Error('You have been logged out. Log in again.');
+        }
+        let json;
+        try { json = JSON.parse(text); } catch (e) { throw new Error(BAD_REPLY); }
+        if (!json || !json.ok) throw new Error((json && json.error) || BAD_REPLY);
+        return json;
+    }
+    async function post(action, data) {
+        let response, text;
+        try {
+            response = await fetch('/admin/action.php', { method: 'POST', body: form(action, data), credentials: 'same-origin' });
+            text = await response.text();
+        } catch (e) {
+            throw new Error(OFFLINE);
+        }
+        return readReply(response.status, text);
+    }
+
+    // Re-read the parts of the page marked data-region
+    async function refresh() {
+        const response = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
+        if (response.redirected) return location.reload();
+        const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+        document.querySelectorAll('[data-region][id]').forEach((region) => {
+            const next = fresh.getElementById(region.id);
+            if (next) region.innerHTML = next.innerHTML;
+        });
+        setUpLists();
+    }
+
+    // Ordering
+    const itemsOf = (list) => Array.from(list.children).filter((el) => el.hasAttribute('data-id'));
+    function markEnds(list) {
+        const items = itemsOf(list);
+        items.forEach((item, i) => {
+            const earlier = item.querySelector('[data-move="-1"]');
+            const later = item.querySelector('[data-move="1"]');
+            if (earlier) earlier.disabled = i === 0;
+            if (later) later.disabled = i === items.length - 1;
+        });
+    }
+    let saving = Promise.resolve(); // one save at a time, so quick clicks arrive in order
+    function saveOrder(list) {
+        markEnds(list);
+        const data = { list: list.dataset.sortable, ids: itemsOf(list).map((el) => el.dataset.id) };
+        saving = saving
+            .then(() => post('reorder', data))
+            .then(() => say('Order saved'))
+            .catch((error) => { say('The new order was not saved. ' + error.message, true); return refresh(); });
+    }
+    function setUpLists() {
+        document.querySelectorAll('[data-sortable]').forEach((list) => {
+            markEnds(list);
+            if (list.dataset.ready || !window.Sortable) return;
+            list.dataset.ready = '1';
+            window.Sortable.create(list, {
+                draggable: '[data-id]',
+                handle: '[data-drag]',
+                ghostClass: 'is-ghost',
+                animation: reducedMotion ? 0 : 150,
+                onEnd: (event) => { if (event.oldIndex !== event.newIndex) saveOrder(list); },
+            });
+        });
+    }
+    function move(button) {
+        const item = button.closest('[data-id]');
+        const list = item.parentElement;
+        const items = itemsOf(list);
+        const step = Number(button.dataset.move);
+        const other = items[items.indexOf(item) + step];
+        if (!other) return;
+        list.insertBefore(item, step < 0 ? other : other.nextSibling);
+        saveOrder(list);
+        const still = button.disabled ? item.querySelector('[data-move="' + -step + '"]') : button;
+        if (still) still.focus();
+    }
+
+    // Confirmation dialog
+    const dialog = document.querySelector('.confirm');
+    function confirmed(button) {
+        dialog.querySelector('h2').textContent = button.dataset.confirm;
+        const body = dialog.querySelector('#confirm-body');
+        body.textContent = button.dataset.confirmBody || 'This cannot be undone.';
+        dialog.querySelector('[value="ok"]').textContent = button.dataset.confirmLabel || 'Delete';
+        dialog.returnValue = '';
+        dialog.showModal();
+        return new Promise((resolve) => {
+            dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+        });
+    }
+
+    async function act(button) {
+        if (button.dataset.confirm && !(await confirmed(button))) return;
+        button.disabled = true;
+        try {
+            await post(button.dataset.action, JSON.parse(button.dataset.params || '{}'));
+        } catch (error) {
+            button.disabled = false;
+            return say(error.message, true);
+        }
+        const done = button.dataset.done || (button.dataset.confirm ? 'Deleted' : 'Saved');
+        if (button.dataset.redirect) {
+            sessionStorage.setItem('flash', done);
+            location.href = button.dataset.redirect;
+            return;
+        }
+        await refresh();
+        say(done);
+    }
+
+    // Uploads: one file per request so a big batch never hits the server's size limit
+    const MAX_BYTES = 25 * 1024 * 1024;
+    let uploading = 0;
+    function sendFile(zone, file, progress) {
+        return new Promise((resolve, reject) => {
+            const body = form(zone.dataset.upload, JSON.parse(zone.dataset.params || '{}'));
+            body.append('file', file);
+            const request = new XMLHttpRequest();
+            request.open('POST', '/admin/action.php');
+            request.upload.onprogress = (e) => { if (e.lengthComputable) progress.value = e.loaded / e.total; };
+            request.onerror = () => reject(new Error(OFFLINE));
+            request.onload = () => {
+                try { resolve(readReply(request.status, request.responseText)); } catch (error) { reject(error); }
+            };
+            request.send(body);
+        });
+    }
+    const queues = new WeakMap();
+    function upload(zone, files) {
+        let list = zone.querySelector('.uploads');
+        if (!list) {
+            list = document.createElement('ul');
+            list.className = 'uploads';
+            list.setAttribute('aria-live', 'polite');
+            zone.append(list);
+        }
+        list.querySelectorAll('.is-error').forEach((row) => row.remove());
+        const jobs = Array.from(files, (file) => {
+            const row = document.createElement('li');
+            row.innerHTML = '<span class="name"></span><span class="result">Waiting</span><progress max="1" value="0"></progress>';
+            row.querySelector('.name').textContent = file.name;
+            list.append(row);
+            return { file, row };
+        });
+        uploading += jobs.length;
+        const run = async () => {
+            let added = 0;
+            for (const { file, row } of jobs) {
+                const result = row.querySelector('.result');
+                const progress = row.querySelector('progress');
+                result.textContent = 'Uploading';
+                try {
+                    if (file.size > MAX_BYTES) throw new Error('This file is over 25 MB. Export a smaller copy and add it again.');
+                    await sendFile(zone, file, progress);
+                    result.textContent = 'Added';
+                    added++;
+                } catch (error) {
+                    row.className = 'is-error';
+                    result.textContent = error.message;
+                }
+                progress.remove();
+                uploading--;
+            }
+            if (added) await refresh();
+            list.querySelectorAll('li:not(.is-error)').forEach((row) => row.remove());
+            const failed = jobs.length - added;
+            const count = added + (added === 1 ? ' photo added' : ' photos added');
+            if (failed) say(count + ', ' + failed + ' not added. The reasons are listed next to the file names.', true);
+            else say(count);
+        };
+        queues.set(zone, (queues.get(zone) || Promise.resolve()).then(run));
+    }
+    window.addEventListener('beforeunload', (e) => { if (uploading) e.preventDefault(); });
+
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((type) => {
+        document.addEventListener(type, (e) => {
+            if (!hasFiles(e)) return;
+            e.preventDefault(); // a file dropped beside the zone must not open in place of the page
+            const zone = e.target.closest && e.target.closest('[data-upload]');
+            if (!zone) return;
+            zone.classList.toggle('is-over', type === 'dragenter' || type === 'dragover' || (type === 'dragleave' && zone.contains(e.relatedTarget)));
+            if (type === 'drop') upload(zone, e.dataTransfer.files);
+        });
+    });
+
+    document.addEventListener('change', (e) => {
+        const input = e.target;
+        if (input.type !== 'file' || !input.files.length) return;
+        const zone = input.closest('[data-upload]');
+        if (zone) {
+            upload(zone, input.files);
+            input.value = '';
+        } else if (input.dataset.preview) {
+            const preview = document.getElementById(input.dataset.preview);
+            preview.src = URL.createObjectURL(input.files[0]);
+            preview.hidden = false;
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        const button = e.target.closest('button');
+        if (!button) return;
+        if (button.dataset.move) move(button);
+        else if (button.dataset.action) act(button);
+        else if (button.classList.contains('menu-button')) {
+            const open = button.getAttribute('aria-expanded') !== 'true';
+            button.setAttribute('aria-expanded', open);
+            document.getElementById('menu').classList.toggle('is-open', open);
+        }
+    });
+
+    // Forms with data-busy show that they are working and cannot be sent twice
+    document.addEventListener('submit', (e) => {
+        const busy = e.target.dataset.busy;
+        const button = e.target.querySelector('button.btn-primary');
+        if (!busy || !button) return;
+        button.dataset.label = button.textContent;
+        button.textContent = busy;
+        button.disabled = true;
+    });
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        document.querySelectorAll('button[data-label]').forEach((button) => {
+            button.textContent = button.dataset.label;
+            button.disabled = false;
+        });
+    });
+
+    setUpLists();
+    const flash = sessionStorage.getItem('flash') || document.body.dataset.flash;
+    sessionStorage.removeItem('flash');
+    if (flash) say(flash);
+
+    window.admin = { post, say, refresh };
+})();
