@@ -241,6 +241,28 @@ function film_delete(int $id): void {
 
 // Home page photos
 
+/** Resizes an uploaded file and adds it to the home grid. If it cannot be recorded, the new file goes too. */
+function home_photo_upload(string $tmpFile): int {
+    [$path] = save_photo($tmpFile, 'home', [1600]);
+    try {
+        return home_photo_add($path);
+    } catch (Throwable $ex) {
+        delete_upload($path);
+        throw $ex;
+    }
+}
+
+function admin_home_photos(): array {
+    return run_sql('SELECT id, path FROM home_photos ORDER BY position, id')->fetchAll();
+}
+
+/** The galleries in the home page slider, in order, each with the picture it shows there. */
+function admin_slider(): array {
+    $galleries = array_filter(admin_galleries(), fn($g) => $g['slider_position'] !== null);
+    usort($galleries, fn($a, $b) => [$a['slider_position'], $a['id']] <=> [$b['slider_position'], $b['id']]);
+    return array_map(fn($g) => ['slide' => $g['slider_image'] ?? $g['image']] + $g, $galleries);
+}
+
 function home_photo_add(string $path): int {
     return insert_row('home_photos', ['path' => $path, 'position' => next_position('home_photos', 'position')]);
 }

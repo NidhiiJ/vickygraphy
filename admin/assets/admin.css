@@ -165,6 +165,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .sheet-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .frame { display: flex; flex-direction: column; min-width: 0; background: var(--paper); container-type: inline-size; }
 .frame img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--wall); }
+.sheet-natural { align-items: start; } /* buttons stay under their own photo */
 .sheet-natural .frame img { aspect-ratio: auto; height: auto; }
 .frame.is-hidden img { opacity: 0.35; }
 .caption { display: flex; flex-direction: column; margin: 0; padding: 10px 8px 4px; font-size: 0.875rem; color: var(--quiet); overflow-wrap: anywhere; }

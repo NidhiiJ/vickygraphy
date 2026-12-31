@@ -69,6 +69,12 @@ try {
         case 'delete_film':
             film_delete(posted_id('id'));
             break;
+        case 'upload_home':
+            home_photo_upload(uploaded_file());
+            break;
+        case 'delete_home':
+            home_photo_delete(posted_id('id'));
+            break;
         default:
             reply(400, 'That is not possible. Reload the page and try again.');
     }
