@@ -2,7 +2,7 @@
 
 ## Server needs
 
-- PHP 8.1 or newer with `gd`, `exif`, `fileinfo` and `pdo_mysql`
+- PHP 8.1 or newer with `gd`, `exif`, `fileinfo` and `pdo_mysql`. Photos are saved as WebP if `gd` can write it, otherwise as JPEG.
 - A MySQL or MariaDB database
 - Apache or LiteSpeed with `.htaccess` enabled, and the site at the domain root
 
@@ -23,14 +23,15 @@ Never delete or overwrite `uploads/` or `config.php`. They exist only on the ser
 ## Check on Hostinger
 
 - Add a photo in the admin, then open it on the website.
-- Add a photo over 8 MB (under 25 MB and 40 megapixels). This confirms `admin/.user.ini` is being read. Wait 5 minutes after the first deploy before trying.
+- Add a photo straight from the camera. Its address on the website should end in `.webp`.
+- Add a film with a preview clip over 8 MB (under 15 MB). This confirms `admin/.user.ini` is being read. Wait 5 minutes after the first deploy before trying. Photos do not test this, because the browser shrinks them before sending.
 - Deploy again, then confirm that photo still shows and you can still log in. That proves `uploads/` and `config.php` survived.
 - Open `/config.php`. It must say 403 Forbidden.
 
 ## Tell the studio
 
 - **Reviews start hidden.** The imported ones are placeholders: delete them and add real ones.
-- Export photos as **sRGB**. Colour profiles are not kept, so other colour spaces can look washed out.
+- Photos can be added straight from the camera as JPEG, PNG or WebP. RAW and HEIC files are not accepted. The admin keeps a smaller web copy only, so keep your originals.
 
 ## Backups
 

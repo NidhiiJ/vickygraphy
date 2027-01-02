@@ -154,6 +154,27 @@
         say(done);
     }
 
+    // Camera photos are shrunk here first, so any size can be added and uploading stays quick.
+    // Drawing them also turns them upright and converts their colours to sRGB.
+    const UPLOAD_EDGE = 2500; // a little over the largest size the server keeps
+    async function shrink(file) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+        let bitmap;
+        try { bitmap = await createImageBitmap(file); } catch (e) { return file; } // the server says what is wrong with it
+        const scale = Math.min(1, UPLOAD_EDGE / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale) || 1;
+        canvas.height = Math.round(bitmap.height * scale) || 1;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#fff'; // transparent areas end up white
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        return blob ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: blob.type }) : file;
+    }
+
     // Uploads: one file per request so a big batch never hits the server's size limit
     const MAX_BYTES = 25 * 1024 * 1024;
     let uploading = 0;
@@ -195,10 +216,12 @@
                 if (loggedOut) return;
                 const result = row.querySelector('.result');
                 const progress = row.querySelector('progress');
-                result.textContent = 'Uploading';
+                result.textContent = 'Preparing';
                 try {
-                    if (file.size > MAX_BYTES) throw new Error('This file is over 25 MB. Export a smaller copy and add it again.');
-                    await sendFile(zone, file, progress);
+                    const small = await shrink(file);
+                    if (small.size > MAX_BYTES) throw new Error('This file is over 25 MB. Export a smaller copy and add it again.');
+                    result.textContent = 'Uploading';
+                    await sendFile(zone, small, progress);
                     result.textContent = 'Added';
                     added++;
                 } catch (error) {
@@ -241,6 +264,34 @@
         if (source) preview.src = source;
     }
 
+    function checkChosen(input) {
+        if (input.dataset.maxMb && input.files[0].size > input.dataset.maxMb * 1024 * 1024) {
+            input.value = '';
+            say(input.dataset.tooLarge, true);
+        }
+        if (input.dataset.preview) showChosen(input);
+    }
+
+    // A photo chosen in a form is swapped for the smaller copy. Saving waits until that is done.
+    async function shrinkChosen(input) {
+        const button = input.form.querySelector('button.btn-primary');
+        const chosen = input.files[0];
+        input.form.preparing = (input.form.preparing || 0) + 1;
+        button.disabled = true;
+        try {
+            const small = await shrink(chosen);
+            if (input.files[0] !== chosen) return; // another file was picked in the meantime
+            if (small !== chosen) {
+                const list = new DataTransfer();
+                list.items.add(small);
+                input.files = list.files;
+            }
+            checkChosen(input);
+        } finally {
+            if (!--input.form.preparing) button.disabled = false;
+        }
+    }
+
     document.addEventListener('change', (e) => {
         const input = e.target;
         if (input.type !== 'file' || !input.files.length) return;
@@ -250,11 +301,8 @@
             input.value = '';
             return;
         }
-        if (input.dataset.maxMb && input.files[0].size > input.dataset.maxMb * 1024 * 1024) {
-            input.value = '';
-            say(input.dataset.tooLarge, true);
-        }
-        if (input.dataset.preview) showChosen(input);
+        if (input.accept.startsWith('image/')) shrinkChosen(input);
+        else checkChosen(input);
     });
 
     document.addEventListener('click', (e) => {

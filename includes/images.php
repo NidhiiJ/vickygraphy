@@ -4,7 +4,7 @@ require_once __DIR__ . '/db.php';
 /** A rejected upload. The message is shown to the studio owner as it is. */
 final class UploadError extends RuntimeException {}
 
-/** Saves a JPEG copy per long edge in uploads/<folder>/ and returns their paths in the same order. */
+/** Saves a WebP copy (JPEG if this PHP cannot write WebP) per long edge in uploads/<folder>/ and returns their paths in the same order. */
 function save_photo(string $tmpFile, string $folder, array $longEdges): array {
     if (!preg_match('/^[a-z0-9-]+$/D', $folder)) throw new InvalidArgumentException('Bad upload folder');
 
@@ -27,6 +27,7 @@ function save_photo(string $tmpFile, string $folder, array $longEdges): array {
     $orientation = $type === 'image/jpeg' && function_exists('exif_read_data') ? (@exif_read_data($tmpFile)['Orientation'] ?? 1) : 1;
     $turn = [3 => 180, 6 => 270, 8 => 90][$orientation] ?? 0; // imagerotate turns anticlockwise
 
+    $webp = function_exists('imagewebp');
     $saved = [];
     try {
         foreach ($longEdges as $edge) {
@@ -37,8 +38,8 @@ function save_photo(string $tmpFile, string $folder, array $longEdges): array {
             imagefill($out, 0, 0, 0xffffff); // transparent areas end up white
             imagecopyresampled($out, $source, 0, 0, 0, 0, $w, $h, $size[0], $size[1]);
             if ($turn) $out = imagerotate($out, $turn, 0);
-            $path = new_upload_path($folder, 'jpg');
-            if (!@imagejpeg($out, ROOT . '/' . $path, 82)) throw new UploadError('The photo could not be saved. Please try again.');
+            $path = new_upload_path($folder, $webp ? 'webp' : 'jpg');
+            if (!@($webp ? 'imagewebp' : 'imagejpeg')($out, ROOT . '/' . $path, 82)) throw new UploadError('The photo could not be saved. Please try again.');
             $saved[] = $path;
         }
     } catch (Throwable $ex) {

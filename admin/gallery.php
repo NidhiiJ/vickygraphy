@@ -137,7 +137,7 @@ admin_header($gallery['title'], 'work', '', $back);
         <?php if (!$photos): ?>
         <div class="empty">
             <h2>No photos yet</h2>
-            <p>Press "Add photos" and choose as many as you like. JPEG, PNG or WebP, up to 25 MB each.</p>
+            <p>Press "Add photos" and choose as many as you like. JPEG, PNG or WebP, straight from the camera is fine.</p>
         </div>
         <?php else: ?>
         <p class="help sort-help"><?= e($counted) ?>. The cover is the picture shown for this album on your website.</p>

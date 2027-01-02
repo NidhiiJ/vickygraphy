@@ -27,7 +27,7 @@ function exif_jpeg(int $orientation): string {
     return temp_file("\xFF\xD8\xFF\xE1" . pack('n', strlen($app1) + 2) . $app1 . substr($jpeg, 2));
 }
 function colour_at(string $path, int $x, int $y): string {
-    $img = imagecreatefromjpeg(ROOT . '/' . $path);
+    $img = imagecreatefromstring(file_get_contents(ROOT . '/' . $path));
     $c = imagecolorsforindex($img, imagecolorat($img, $x, $y));
     $hi = fn(int $v) => $v > 200 ? '1' : ($v < 60 ? '0' : '?');
     return $hi($c['red']) . $hi($c['green']) . $hi($c['blue']);
@@ -35,23 +35,23 @@ function colour_at(string $path, int $x, int $y): string {
 
 test('photo is saved at each size with new names', function () {
     [$full, $thumb] = save_photo(make_image(3000, 1500), 'test', [2000, 900]);
-    ok(str_starts_with($full, 'uploads/test/') && str_ends_with($full, '.jpg'));
-    ok(preg_match('#^uploads/test/[0-9a-f]{32}\.jpg$#', $full), $full);
+    ok(str_starts_with($full, 'uploads/test/') && str_ends_with($full, '.webp'));
+    ok(preg_match('#^uploads/test/[0-9a-f]{32}\.webp$#', $full), $full);
     ok($full !== $thumb);
     same([2000, 1000], array_slice(getimagesize(ROOT . '/' . $full), 0, 2));
     same([900, 450], array_slice(getimagesize(ROOT . '/' . $thumb), 0, 2));
     delete_upload($full); delete_upload($thumb);
     ok(!is_file(ROOT . '/' . $full));
 });
-test('small png is not upscaled and becomes jpeg', function () {
+test('small png is not upscaled and becomes webp', function () {
     [$p] = save_photo(make_image(300, 200, 'imagepng'), 'test', [2000]);
     same([300, 200], array_slice(getimagesize(ROOT . '/' . $p), 0, 2));
-    same(IMAGETYPE_JPEG, getimagesize(ROOT . '/' . $p)[2]);
+    same(IMAGETYPE_WEBP, getimagesize(ROOT . '/' . $p)[2]);
     delete_upload($p);
 });
-test('webp is accepted', function () {
+test('a webp upload is accepted', function () {
     [$p] = save_photo(make_image(120, 80, 'imagewebp'), 'test', [900]);
-    same(IMAGETYPE_JPEG, getimagesize(ROOT . '/' . $p)[2]);
+    same(IMAGETYPE_WEBP, getimagesize(ROOT . '/' . $p)[2]);
     delete_upload($p);
 });
 test('transparency becomes white', function () {
