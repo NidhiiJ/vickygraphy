@@ -102,11 +102,18 @@ function photo_upload(int $galleryId, string $tmpFile): int {
 }
 
 function gallery_create(string $title): int {
-    return transactional(fn() => insert_row('galleries', [
-        'slug' => slugify($title, run_sql('SELECT slug FROM galleries')->fetchAll(PDO::FETCH_COLUMN)),
-        'title' => $title,
-        'grid_position' => next_grid_position(),
-    ]));
+    // Another request can take the same address between the look and the insert, so look again
+    for ($try = 1; ; $try++) {
+        try {
+            return transactional(fn() => insert_row('galleries', [
+                'slug' => slugify($title, run_sql('SELECT slug FROM galleries')->fetchAll(PDO::FETCH_COLUMN)),
+                'title' => $title,
+                'grid_position' => next_grid_position(),
+            ]));
+        } catch (PDOException $ex) {
+            if (($ex->errorInfo[1] ?? null) !== 1062 || $try === 10) throw $ex; // 1062: duplicate key
+        }
+    }
 }
 
 /** The slug stays as it was, so existing links keep working. */

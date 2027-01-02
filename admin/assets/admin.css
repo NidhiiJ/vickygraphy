@@ -287,6 +287,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
     .split > aside { display: contents; } /* settings, then the photos, with deleting last */
     .split > :not(aside), .split .panel { grid-column: 1; grid-row: auto; }
     .split > section { order: 1; }
+    .split.is-new > section { order: -1; } /* an album with no photos yet: adding them comes first */
     .split .danger-zone { order: 2; margin-top: 0; }
 }
 

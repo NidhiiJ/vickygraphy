@@ -6,6 +6,8 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const OFFLINE = 'Could not reach the website. Check your internet connection and try again.';
     const BAD_REPLY = 'The website sent an unexpected reply. Reload the page and try again.';
+    const NOT_UPDATED = 'The screen could not update. Reload the page to see the change.';
+    const DAMAGED = 'This photo seems to be damaged. Export it again and retry.';
 
     // Status bar: successes fade after a few seconds, errors stay until dismissed
     const status = document.querySelector('.status');
@@ -54,16 +56,25 @@
         return readReply(response.status, text);
     }
 
-    // Re-read the parts of the page marked data-region
+    // Re-read the parts of the page marked data-region. False if that failed; it never throws,
+    // because the change is already saved and whatever called this still has to finish.
     async function refresh() {
-        const response = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
-        if (response.redirected) return location.reload();
-        const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+        let html;
+        try {
+            const response = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
+            if (response.redirected) { location.reload(); return true; }
+            if (!response.ok) return false;
+            html = await response.text();
+        } catch (e) {
+            return false;
+        }
+        const fresh = new DOMParser().parseFromString(html, 'text/html');
         document.querySelectorAll('[data-region][id]').forEach((region) => {
             const next = fresh.getElementById(region.id);
             if (next) region.innerHTML = next.innerHTML;
         });
         setUpLists();
+        return true;
     }
 
     // Ordering
@@ -150,8 +161,35 @@
             location.href = button.dataset.redirect;
             return;
         }
-        await refresh();
-        say(done);
+        if (await refresh()) say(done);
+        else say(done + '. ' + NOT_UPDATED, true);
+    }
+
+    // A half-finished copy or download still opens, mostly grey, so look for the end of the picture.
+    // The same walk as photo_cut_short() in includes/images.php.
+    async function cutShort(file) {
+        let bytes;
+        try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { return false; }
+        const view = new DataView(bytes.buffer);
+        const length = bytes.length;
+        const text = (at) => String.fromCharCode(...bytes.subarray(at, at + 4));
+        if (text(0) === 'RIFF' && text(8) === 'WEBP') return view.getUint32(4, true) + 8 > length;
+        if (text(1).startsWith('PNG')) {
+            for (let at = 8; at + 12 <= length; at += 12 + view.getUint32(at)) {
+                if (text(at + 4) === 'IEND') return false;
+            }
+            return true;
+        }
+        if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false; // not a photo: the server says so
+        for (let at = 2; (at = bytes.indexOf(0xff, at)) !== -1 && at + 1 < length;) {
+            const marker = bytes[at + 1];
+            if (marker === 0xd9) return false;
+            if (marker === 0xff) at++;
+            else if (marker <= 0x01 || (marker >= 0xd0 && marker <= 0xd8)) at += 2;
+            else if (at + 4 > length) break;
+            else at += 2 + view.getUint16(at + 2);
+        }
+        return true;
     }
 
     // Camera photos are shrunk here first, so any size can be added and uploading stays quick.
@@ -159,6 +197,7 @@
     const UPLOAD_EDGE = 2500; // a little over the largest size the server keeps
     async function shrink(file) {
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+        if (await cutShort(file)) throw new Error(DAMAGED);
         let bitmap;
         try { bitmap = await createImageBitmap(file); } catch (e) { return file; } // the server says what is wrong with it
         const scale = Math.min(1, UPLOAD_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -231,12 +270,13 @@
                 progress.remove();
                 uploading--;
             }
-            if (added) await refresh();
+            const current = added ? await refresh() : true;
             list.querySelectorAll('li:not(.is-error)').forEach((row) => row.remove());
             const failed = jobs.length - added;
             const count = added + (added === 1 ? ' photo added' : ' photos added');
-            if (failed) say(count + ', ' + failed + ' not added. The reasons are listed next to the file names.', true);
-            else say(count);
+            let message = failed ? count + ', ' + failed + ' not added. The reasons are listed next to the file names.' : count;
+            if (!current) message += (failed ? ' ' : '. ') + NOT_UPDATED;
+            say(message, failed > 0 || !current);
         };
         queues.set(zone, (queues.get(zone) || Promise.resolve()).then(run));
     }
@@ -287,6 +327,11 @@
                 input.files = list.files;
             }
             checkChosen(input);
+        } catch (error) {
+            if (input.files[0] !== chosen) return;
+            input.value = '';
+            if (input.dataset.preview) showChosen(input);
+            say(error.message, true);
         } finally {
             if (!--input.form.preparing) button.disabled = false;
         }

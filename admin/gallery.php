@@ -95,7 +95,7 @@ admin_header($gallery['title'], 'work', '', $back);
     <?php endif; ?>
 </div>
 
-<div class="split">
+<div class="split<?= $count ? '' : ' is-new' ?>">
 <aside>
 <form class="form panel" method="post" action="/admin/gallery?id=<?= $id ?>" data-busy="Saving…">
     <?= csrf_field() ?>

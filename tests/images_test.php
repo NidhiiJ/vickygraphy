@@ -124,3 +124,37 @@ test('delete_upload ignores files outside uploads', function () {
     ok(is_file(ROOT . '/index.php'));
     ok(is_file(ROOT . '/uploads/.htaccess'));
 });
+
+/** Real-sized picture bytes, noisy enough that cutting them leaves a visible hole. */
+function picture_bytes(string $fn, bool $progressive = false): string {
+    $img = imagecreatetruecolor(300, 200);
+    for ($x = 0; $x < 300; $x += 10) for ($y = 0; $y < 200; $y += 10) imagefilledrectangle($img, $x, $y, $x + 9, $y + 9, ($x * 977 + $y * 131) % 0xffffff);
+    if ($progressive) imageinterlace($img, true);
+    ob_start(); $fn($img); return ob_get_clean();
+}
+test('a half-copied photo is rejected', function () {
+    $jpeg = picture_bytes('imagejpeg');
+    // An EXIF thumbnail has its own end marker, which must not count as the end of the photo
+    $app1 = "Exif\0\0" . picture_bytes('imagejpeg');
+    $withThumbnail = "\xFF\xD8\xFF\xE1" . pack('n', strlen($app1) + 2) . $app1 . substr($jpeg, 2);
+    $half = fn(string $b) => substr($b, 0, (int) (strlen($b) * 0.6));
+    $cut = [
+        'jpeg' => $half($jpeg),
+        'progressive jpeg' => $half(picture_bytes('imagejpeg', true)),
+        'jpeg with thumbnail' => substr($withThumbnail, 0, strlen($withThumbnail) - 200),
+        'jpeg padded with zeros' => $half($jpeg) . str_repeat("\0", 5000),
+        'png' => $half(picture_bytes('imagepng')),
+        'webp' => $half(picture_bytes('imagewebp')),
+    ];
+    foreach ($cut as $kind => $bytes) {
+        try { $saved = save_photo(temp_file($bytes), 'test', [900]); } catch (UploadError) { continue; }
+        array_map('delete_upload', $saved);
+        throw new Exception("accepted a cut-short $kind");
+    }
+});
+test('whole photos with extra bytes after the picture are still accepted', function () {
+    // Cameras and phones append previews and video clips after the end marker
+    foreach ([picture_bytes('imagejpeg', true), picture_bytes('imagejpeg') . str_repeat('x', 5000), picture_bytes('imagepng') . 'x', picture_bytes('imagewebp') . 'x'] as $bytes) {
+        array_map('delete_upload', save_photo(temp_file($bytes), 'test', [900]));
+    }
+});

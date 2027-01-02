@@ -21,6 +21,8 @@ function save_photo(string $tmpFile, string $folder, array $longEdges): array {
     $bytes = (int) $limit * (['K' => 1 << 10, 'M' => 1 << 20, 'G' => 1 << 30][strtoupper(substr($limit, -1))] ?? 1);
     if ($bytes >= 0 && $bytes < 512 << 20) @ini_set('memory_limit', '512M'); // -1 means no limit
 
+    if (photo_cut_short((string) file_get_contents($tmpFile), $type)) throw new UploadError($damaged);
+
     $source = @$load($tmpFile);
     if (!$source) throw new UploadError($damaged);
 
@@ -47,6 +49,29 @@ function save_photo(string $tmpFile, string $folder, array $longEdges): array {
         throw $ex;
     }
     return $saved;
+}
+
+/** True when a file stops before its picture does, as a half-finished copy would. PHP still opens those, mostly grey. */
+function photo_cut_short(string $bytes, string $type): bool {
+    $length = strlen($bytes);
+    if ($type === 'image/webp') return $length < 8 || unpack('V', $bytes, 4)[1] + 8 > $length;
+    if ($type === 'image/png') { // blocks of length, name, data and checksum, ending with IEND
+        for ($at = 8; $at + 12 <= $length; $at += 12 + unpack('N', $bytes, $at)[1]) {
+            if (substr($bytes, $at + 4, 4) === 'IEND') return false;
+        }
+        return true;
+    }
+    // JPEG: step from marker to marker up to the end marker. Blocks are skipped whole, so the end
+    // of a thumbnail inside one does not count, and anything after the end is ignored.
+    for ($at = 2; ($at = strpos($bytes, "\xFF", $at)) !== false && $at + 1 < $length;) {
+        $marker = ord($bytes[$at + 1]);
+        if ($marker === 0xD9) return false;
+        if ($marker === 0xFF) $at++;
+        elseif ($marker <= 0x01 || ($marker >= 0xD0 && $marker <= 0xD8)) $at += 2; // no length follows
+        elseif ($at + 4 > $length) break;
+        else $at += 2 + unpack('n', $bytes, $at + 2)[1];
+    }
+    return true;
 }
 
 /** Saves a short preview clip as it is and returns its path. */
